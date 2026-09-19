@@ -5,7 +5,7 @@ Staged delivery copied from the [implementation plan](presence-anomaly-implement
 | Stage | Intent | Status |
 |---|---|---|
 | 0 Foundations | Repo, schemas, graph, stub supervisor | **Shipped** (2026-09-20) |
-| 1 Text-only reasoning | Mock scenes, rules first, Jev on ambiguous cases, operator UI | **Shipped (v1)** — close-out remaining (more scenarios, RQ1 ablation) |
+| 1 Text-only reasoning | Mock scenes, rules first, Jev on ambiguous cases, operator UI | **Shipped** (2026-09-20) — 20 Suite A cases; RQ1 **dev-pack** table only |
 | 2 VLM perception | Images → structured JSON into the Stage 1 graph | **Not started** |
 | 3 Tracking + residual fusion | Tracks over time, C5 fusion with real residual events | **Not started** |
 | 4 Dynamic layout demo | Live graph edits, playback, operator loop polish | **Partial** — console + patch API exist; live edit/playback not done |
@@ -14,10 +14,10 @@ Staged delivery copied from the [implementation plan](presence-anomaly-implement
 
 ## Stage 1 close-out (before Stage 2)
 
-- [ ] 20 labelled Suite A scenarios (currently 10)
-- [ ] Explicit C7 path-conflict scenario
-- [ ] RQ1 ablation recorded: rules vs Jev vs LLM on the same filtered state
-- [ ] Human spot-check of OpenRouter notes (zone, rule, evidence; no invented names)
+- [x] 20 labelled Suite A scenarios
+- [x] Explicit C7 path-conflict scenario
+- [x] RQ1 ablation recorded on the **development** pack (rules vs Jev vs LLM); see [eval/rq1-ablation.md](eval/rq1-ablation.md)
+- [x] Human spot-check of OpenRouter notes on S01 and S04 (zone, rule, evidence; C5 not a hidden person)
 - [ ] Keep or drop Jev using accuracy–cost on a **held-out** split — do not claim this until measured
 
 ## Stage 2 — next major build

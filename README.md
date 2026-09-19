@@ -12,6 +12,7 @@ Postgres 18 runs in Docker. The API and operator UI run on the host.
 | [docs/changelog.md](docs/changelog.md) | What we built (shipped) |
 | [docs/status.md](docs/status.md) | What we are doing now |
 | [docs/roadmap.md](docs/roadmap.md) | What we still have to build |
+| [docs/eval/rq1-ablation.md](docs/eval/rq1-ablation.md) | RQ1 development-pack actions/call counts (not F1) |
 | [docs/presence-anomaly-implementation-plan.md](docs/presence-anomaly-implementation-plan.md) | Technical design and stage exit criteria |
 
 ## Run
@@ -54,4 +55,5 @@ See `.env.example`. Do not commit secrets. Keep keys in `.env` only.
 
 ```bash
 make test
+make eval-rq1
 ```

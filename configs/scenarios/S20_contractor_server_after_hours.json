@@ -1,0 +1,12 @@
+{
+  "id": "S20_contractor_server_after_hours",
+  "title": "Contractor in server room after hours",
+  "time": "21:00",
+  "role": "contractor",
+  "graph_patch": {},
+  "scene_text": "A contractor is standing inside SERVER_ROOM after 18:00 without an escort.",
+  "residual": [],
+  "expected_alert": "C1_role_zone",
+  "expected_action": "alert",
+  "notes": "Role-zone conflict is evaluated before schedule. Still a hard C1 hit."
+}

@@ -1,0 +1,12 @@
+{
+  "id": "S14_residual_unhealthy_sensor",
+  "title": "Empty lab, residual on an unhealthy sensor",
+  "time": "21:15",
+  "role": "unknown",
+  "graph_patch": {"LAB_A.status": "cleared"},
+  "scene_text": "LAB_A appears empty. No people are visible in the camera frame.",
+  "residual": [{"type": "vibration", "zone": "LAB_A", "healthy": false}],
+  "expected_alert": "C5_vision_residual_disagreement",
+  "expected_action": "needs_review",
+  "notes": "Unhealthy residual is still C5 verification, not a hidden-person claim."
+}

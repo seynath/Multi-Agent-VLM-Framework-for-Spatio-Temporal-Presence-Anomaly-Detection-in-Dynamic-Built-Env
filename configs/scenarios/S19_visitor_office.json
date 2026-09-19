@@ -1,0 +1,11 @@
+{
+  "id": "S19_visitor_office",
+  "title": "Visitor inside OFFICE",
+  "time": "13:40",
+  "role": "visitor",
+  "graph_patch": {},
+  "scene_text": "A visitor badge holder is standing inside OFFICE during working hours.",
+  "residual": [],
+  "expected_alert": "C3_access_policy",
+  "expected_action": "alert"
+}

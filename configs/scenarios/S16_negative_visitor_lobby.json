@@ -1,0 +1,11 @@
+{
+  "id": "S16_negative_visitor_lobby",
+  "title": "Visitor in lobby during the day",
+  "time": "11:45",
+  "role": "visitor",
+  "graph_patch": {},
+  "scene_text": "A visitor with a badge is waiting in LOBBY near the reception desk.",
+  "residual": [],
+  "expected_alert": null,
+  "expected_action": "no_alert"
+}

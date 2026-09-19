@@ -1,0 +1,11 @@
+{
+  "id": "S15_cleared_lab_b",
+  "title": "Person remains after LAB_B clearance",
+  "time": "19:10",
+  "role": "unknown",
+  "graph_patch": {"LAB_B.status": "cleared"},
+  "scene_text": "A person is seated at a desk in LAB_B after the zone was marked cleared.",
+  "residual": [],
+  "expected_alert": "C4_residual_presence",
+  "expected_action": "alert"
+}

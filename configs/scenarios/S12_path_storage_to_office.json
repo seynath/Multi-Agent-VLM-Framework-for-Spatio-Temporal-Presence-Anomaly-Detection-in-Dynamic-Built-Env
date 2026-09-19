@@ -1,0 +1,13 @@
+{
+  "id": "S12_path_storage_to_office",
+  "title": "Direct hop STORAGE to OFFICE with no edge",
+  "time": "11:00",
+  "role": "staff_lab",
+  "graph_patch": {},
+  "scene_text": "A staff member walks from STORAGE into OFFICE through a wall opening that is not on the graph.",
+  "residual": [],
+  "from_zone": "STORAGE",
+  "to_zone": "OFFICE",
+  "expected_alert": "C7_path_conflict",
+  "expected_action": "alert"
+}

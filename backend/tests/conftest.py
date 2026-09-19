@@ -14,3 +14,11 @@ def stub_network(monkeypatch):
         "app.agents.jev.citation_check",
         lambda *args, **kwargs: {"called": False, "label": "review", "invents_identity": None},
     )
+    monkeypatch.setattr(
+        "app.agents.explanation.adjudicate_llm",
+        lambda _filtered: {
+            "called": False,
+            "skipped_reason": "test_stub",
+            "next_action": "needs_review",
+        },
+    )

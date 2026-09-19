@@ -2,7 +2,7 @@
 
 **Product:** Presence-conflict operator  
 **Type:** Research prototype (not a production access-control product)  
-**Status:** Stage 0 + Stage 1 delivered; Stage 2 not started  
+**Status:** Stage 0 + Stage 1 close-out delivered; Stage 2 not started  
 **Owner:** research implementation  
 **Related:** [implementation plan](presence-anomaly-implementation-plan.md), [IEEE draft](ieee-paper-first-sections.md)
 
@@ -47,8 +47,10 @@ There is no SSO, no production badge system, and no live camera requirement in S
 ## Success criteria (Stage 1)
 
 - One command starts Postgres (Docker) plus local API and UI (`make start`)
-- S01–S05 match Appendix A labels: C2, C4, C6, C5-as-verification, negative
-- Trace shows Jev skipped on hard hits
+- Suite A S01–S20 match gold labels (C1–C7 plus negatives); C5 is verification, not a hidden person
+- C6 is announced layout (`close_edge`); C7 is a missing / illegal hop on the current graph
+- Trace shows Jev skipped on hard hits; Jev and LLM run only on `unknown` / C5
+- RQ1 development-pack table records actions and call counts, not F1
 - Operator can dismiss an alert
 - Stack still runs if OpenRouter / TypeSafe keys are absent
 

@@ -25,6 +25,8 @@ class TickState(TypedDict, total=False):
     occupancy_supported: bool
     clearance_active: bool
     zone: str
+    layout_change: bool
+    spatial_changelog: dict
     jev: dict
     decision: dict
     traces: list
@@ -91,7 +93,7 @@ def spatial_node(state: TickState) -> TickState:
     snap = snapshot(g)
     traces = list(state.get("traces") or [])
     traces.append(_trace("spatial", started, {"changelog": changelog, "nodes": list(g.nodes)}))
-    return {**state, "graph_snapshot": snap, "traces": traces}
+    return {**state, "graph_snapshot": snap, "spatial_changelog": changelog, "traces": traces}
 
 
 def policy_node(state: TickState) -> TickState:
@@ -110,6 +112,8 @@ def policy_node(state: TickState) -> TickState:
     if from_zone and to_zone:
         blocked = not legal_transition(g, from_zone, to_zone)
         zone = to_zone
+    applied = (state.get("spatial_changelog") or {}).get("applied") or []
+    layout_change = any(item.get("op") == "close_edge" for item in applied)
     policies = load_policies(settings.config_dir / "policies.yaml")
     policy = evaluate_policy(
         policies,
@@ -122,6 +126,7 @@ def policy_node(state: TickState) -> TickState:
         from_zone=from_zone,
         to_zone=to_zone,
         blocked_transition=blocked,
+        layout_change=layout_change,
     )
     traces = list(state.get("traces") or [])
     traces.append(_trace("policy", started, policy, inp={"zone": zone, "role": sc.get("role")}))
@@ -131,6 +136,7 @@ def policy_node(state: TickState) -> TickState:
         "zone": zone,
         "occupancy_supported": occupancy_supported,
         "clearance_active": clearance_active,
+        "layout_change": layout_change,
         "traces": traces,
     }
 
@@ -175,6 +181,33 @@ def anomaly_rules(state: TickState) -> TickState:
     return {**state, "decision": decision, "traces": traces}
 
 
+def _filtered_state(state: TickState) -> dict:
+    sc = state["scenario"]
+    residual = sc.get("residual") or []
+    residual_event = residual[0]["type"] if residual else "none"
+    decision = state["decision"]
+    policy = state["policy"]
+    occupancy_supported = state["occupancy_supported"]
+    return {
+        "zone": state["zone"],
+        "after_hours": policy.get("after_hours"),
+        "clearance_active": state["clearance_active"],
+        "policy_result": (
+            "unknown"
+            if decision.get("conflict_type") == "C5_vision_residual_disagreement"
+            else policy["policy_result"]
+        ),
+        "occupancy_belief": "supported" if occupancy_supported else "unsupported",
+        "visual_people_count": len(state["perception"].get("people") or []),
+        "residual_event": residual_event,
+        "residual_sensor_healthy": bool(residual[0]["healthy"]) if residual else True,
+        "role_hypothesis": sc.get("role", "unknown"),
+        "exception_notes": "; ".join(policy.get("exceptions") or []) or "none",
+        "candidate_conflict": decision.get("conflict_type") or "none",
+        "evidence_ids": [e["id"] for e in decision["evidence"]],
+    }
+
+
 def jev_node(state: TickState) -> TickState:
     started = time.perf_counter()
     sc = state["scenario"]
@@ -190,38 +223,36 @@ def jev_node(state: TickState) -> TickState:
         residual,
         occupancy_supported,
     )
-    # C5 always ambiguous
     if decision.get("conflict_type") == "C5_vision_residual_disagreement":
         call = True
     if decision.get("hard_hit") and decision.get("conflict_type") != "C5_vision_residual_disagreement":
         call = False
 
     if adjudicator == "rules":
-        call = False
-        jev_out = {"called": False, "skipped_reason": "adjudicator_rules", "next_action": decision["action"]}
+        jev_out = {"called": False, "llm_called": False, "skipped_reason": "adjudicator_rules", "next_action": decision["action"]}
     elif adjudicator == "llm":
-        # treat LLM as adjudicator later in explanation; keep action from rules
-        call = False
-        jev_out = {"called": False, "skipped_reason": "adjudicator_llm", "next_action": decision["action"]}
+        if not call:
+            jev_out = {
+                "called": False,
+                "llm_called": False,
+                "skipped_reason": "hard_hit",
+                "next_action": decision["action"],
+            }
+        else:
+            llm_out = explanation_agent.adjudicate_llm(_filtered_state(state))
+            jev_out = {
+                "called": False,
+                "llm_called": bool(llm_out.get("called")),
+                "skipped_reason": "adjudicator_llm",
+                "next_action": llm_out.get("next_action") or "needs_review",
+                "llm": llm_out,
+            }
+            decision["action"] = jev_out["next_action"]
     elif not call:
-        jev_out = {"called": False, "skipped_reason": "hard_hit", "next_action": decision["action"]}
+        jev_out = {"called": False, "llm_called": False, "skipped_reason": "hard_hit", "next_action": decision["action"]}
     else:
-        residual_event = residual[0]["type"] if residual else "none"
-        filtered = {
-            "zone": state["zone"],
-            "after_hours": policy.get("after_hours"),
-            "clearance_active": state["clearance_active"],
-            "policy_result": "unknown" if decision.get("conflict_type") == "C5_vision_residual_disagreement" else policy["policy_result"],
-            "occupancy_belief": "supported" if occupancy_supported else "unsupported",
-            "visual_people_count": len(state["perception"].get("people") or []),
-            "residual_event": residual_event,
-            "residual_sensor_healthy": bool(residual[0]["healthy"]) if residual else True,
-            "role_hypothesis": sc.get("role", "unknown"),
-            "exception_notes": "; ".join(policy.get("exceptions") or []) or "none",
-            "candidate_conflict": decision.get("conflict_type") or "none",
-            "evidence_ids": [e["id"] for e in decision["evidence"]],
-        }
-        jev_out = jev_agent.adjudicate(filtered)
+        jev_out = jev_agent.adjudicate(_filtered_state(state))
+        jev_out["llm_called"] = False
         decision["action"] = jev_out.get("next_action") or decision["action"]
         decision["jev_confidence"] = jev_out.get("confidence")
 

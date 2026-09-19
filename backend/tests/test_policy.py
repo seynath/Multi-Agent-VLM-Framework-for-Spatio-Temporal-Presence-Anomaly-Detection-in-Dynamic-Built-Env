@@ -99,6 +99,25 @@ def test_blocked_edge_is_c6():
         from_zone="CORRIDOR_1",
         to_zone="LOBBY",
         blocked_transition=True,
+        layout_change=True,
     )
     assert result["policy_result"] == "prohibited"
     assert result["conflict_type"] == "C6_dynamic_layout"
+
+
+def test_missing_edge_is_c7():
+    result = evaluate_policy(
+        POLICIES,
+        zone="LAB_B",
+        role="staff_lab",
+        clock="10:00",
+        occupancy_supported=True,
+        clearance_active=False,
+        graph_nodes=NODES,
+        from_zone="LAB_A",
+        to_zone="LAB_B",
+        blocked_transition=True,
+        layout_change=False,
+    )
+    assert result["policy_result"] == "prohibited"
+    assert result["conflict_type"] == "C7_path_conflict"

@@ -11,6 +11,20 @@ HARD_HITS = {
     "S08_contractor_server_room",
     "S09_access_denied_lab",
     "S10_negative_supervisor_after_hours",
+    "S11_path_lab_a_to_lab_b",
+    "S12_path_storage_to_office",
+    "S15_cleared_lab_b",
+    "S16_negative_visitor_lobby",
+    "S17_negative_contractor_storage",
+    "S18_after_hours_office",
+    "S19_visitor_office",
+    "S20_contractor_server_after_hours",
+}
+
+JEV_ELIGIBLE = {
+    "S04_residual_only",
+    "S13_unknown_role_lab",
+    "S14_residual_unhealthy_sensor",
 }
 
 
@@ -49,6 +63,21 @@ def test_c5_does_call_jev(monkeypatch):
     assert result["decision"]["hard_hit"] is False
 
 
+def test_unknown_role_calls_jev(monkeypatch):
+    calls = []
+
+    def fake(filtered):
+        calls.append(filtered)
+        return {"called": True, "next_action": "needs_review", "confidence": 0.5, "nouls": {}}
+
+    monkeypatch.setattr("app.agents.jev.adjudicate", fake)
+    result = run_tick(get_scenario("S13_unknown_role_lab"), adjudicator="jev")
+    assert calls
+    assert result["jev"]["called"] is True
+    assert result["decision"]["action"] == "needs_review"
+    assert result["decision"]["hard_hit"] is False
+
+
 def test_rules_adjudicator_never_calls_jev(monkeypatch):
     def boom(_filtered):
         raise AssertionError("rules adjudicator must skip Jev")
@@ -58,3 +87,41 @@ def test_rules_adjudicator_never_calls_jev(monkeypatch):
         result = run_tick(scenario, adjudicator="rules")
         assert result["jev"]["called"] is False
         assert result["jev"]["skipped_reason"] == "adjudicator_rules"
+
+
+def test_llm_adjudicator_skips_hard_hit(monkeypatch):
+    def boom(_filtered):
+        raise AssertionError("LLM must not adjudicate a hard policy hit")
+
+    monkeypatch.setattr("app.agents.explanation.adjudicate_llm", boom)
+    monkeypatch.setattr("app.agents.jev.adjudicate", boom)
+    result = run_tick(get_scenario("S01_after_hours_lab"), adjudicator="llm")
+    assert result["jev"]["called"] is False
+    assert result["jev"].get("llm_called") is False
+    assert result["decision"]["action"] == "alert"
+
+
+def test_llm_adjudicator_on_c5_does_not_call_jev(monkeypatch):
+    llm_calls = []
+
+    def fake_llm(filtered):
+        llm_calls.append(filtered)
+        return {"called": True, "next_action": "needs_review"}
+
+    def boom(_filtered):
+        raise AssertionError("llm adjudicator must not call Jev")
+
+    monkeypatch.setattr("app.agents.explanation.adjudicate_llm", fake_llm)
+    monkeypatch.setattr("app.agents.jev.adjudicate", boom)
+    result = run_tick(get_scenario("S04_residual_only"), adjudicator="llm")
+    assert llm_calls
+    assert result["jev"]["called"] is False
+    assert result["jev"]["llm_called"] is True
+    assert result["jev"]["skipped_reason"] == "adjudicator_llm"
+    assert result["decision"]["action"] == "needs_review"
+
+
+def test_jev_eligible_set_is_complete():
+    ids = {s["id"] for s in load_scenarios()}
+    assert HARD_HITS.isdisjoint(JEV_ELIGIBLE)
+    assert HARD_HITS | JEV_ELIGIBLE == ids

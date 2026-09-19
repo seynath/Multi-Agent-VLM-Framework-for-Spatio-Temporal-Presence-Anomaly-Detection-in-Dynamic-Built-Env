@@ -1,0 +1,11 @@
+{
+  "id": "S18_after_hours_office",
+  "title": "Staff in OFFICE after hours",
+  "time": "20:10",
+  "role": "staff_lab",
+  "graph_patch": {},
+  "scene_text": "Laboratory staff is sitting at a desk in OFFICE after 18:00.",
+  "residual": [],
+  "expected_alert": "C2_schedule_presence",
+  "expected_action": "alert"
+}

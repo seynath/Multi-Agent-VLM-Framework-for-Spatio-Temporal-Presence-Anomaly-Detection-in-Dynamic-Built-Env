@@ -1,0 +1,14 @@
+{
+  "id": "S11_path_lab_a_to_lab_b",
+  "title": "Direct hop LAB_A to LAB_B with no edge",
+  "time": "10:30",
+  "role": "staff_lab",
+  "graph_patch": {},
+  "scene_text": "A laboratory staff member moves from LAB_A into LAB_B without using the corridor.",
+  "residual": [],
+  "from_zone": "LAB_A",
+  "to_zone": "LAB_B",
+  "expected_alert": "C7_path_conflict",
+  "expected_action": "alert",
+  "notes": "No LAB_A–LAB_B edge. Not an announced layout close, so C7 not C6."
+}

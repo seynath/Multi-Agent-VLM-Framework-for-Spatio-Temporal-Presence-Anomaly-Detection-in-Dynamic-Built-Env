@@ -38,6 +38,7 @@ def evaluate_policy(
     from_zone: str | None = None,
     to_zone: str | None = None,
     blocked_transition: bool = False,
+    layout_change: bool = False,
 ) -> dict[str, Any]:
     """Return policy_result in {permitted, prohibited, unknown} plus conflict type."""
     zone_pol = policies.get("zone_policies", {}).get(zone, {})
@@ -59,12 +60,13 @@ def evaluate_policy(
         }
 
     if blocked_transition and from_zone and to_zone:
+        conflict = "C6_dynamic_layout" if layout_change else "C7_path_conflict"
         return {
             "policy_result": "prohibited",
-            "conflict_type": "C6_dynamic_layout",
+            "conflict_type": conflict,
             "after_hours": off_hours,
             "exceptions": exceptions,
-            "reason": "blocked_edge",
+            "reason": "blocked_edge_announced" if layout_change else "illegal_path",
         }
 
     if occupancy_supported and clearance_active:

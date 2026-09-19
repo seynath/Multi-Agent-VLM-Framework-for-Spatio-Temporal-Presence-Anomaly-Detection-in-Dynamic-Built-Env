@@ -1,0 +1,11 @@
+{
+  "id": "S17_negative_contractor_storage",
+  "title": "Contractor allowed in storage",
+  "time": "14:20",
+  "role": "contractor",
+  "graph_patch": {},
+  "scene_text": "A contractor is moving boxes inside STORAGE during working hours.",
+  "residual": [],
+  "expected_alert": null,
+  "expected_action": "no_alert"
+}

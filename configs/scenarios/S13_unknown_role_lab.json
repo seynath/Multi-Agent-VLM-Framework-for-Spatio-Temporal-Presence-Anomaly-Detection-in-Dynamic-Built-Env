@@ -1,0 +1,12 @@
+{
+  "id": "S13_unknown_role_lab",
+  "title": "Unknown role in LAB_A during hours",
+  "time": "10:20",
+  "role": "unknown",
+  "graph_patch": {},
+  "scene_text": "A person is standing at a bench in LAB_A. Clothing does not establish a role.",
+  "residual": [],
+  "expected_alert": null,
+  "expected_action": "needs_review",
+  "notes": "Occupancy supported, role unknown → policy unknown; Jev/LLM may adjudicate."
+}
