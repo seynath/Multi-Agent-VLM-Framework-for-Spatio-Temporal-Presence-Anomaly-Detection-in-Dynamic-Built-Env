@@ -72,14 +72,14 @@ An anomaly is any durable contradiction between:
 ┌─────────────────────────────────────────────────────────────┐
 │  Operator UI / Alert + Explanation Channel                  │
 └────────────────────────────▲────────────────────────────────┘
-                             │ natural-language explanation
+                             │ LLM note + Jev citation check
 ┌────────────────────────────┴────────────────────────────────┐
 │  Supervisor Agent (orchestrator)                            │
-│  routing, escalation, confidence, final decision            │
+│  confidence-gated routing; Jev only if unknown / C5 / note  │
 └──────┬──────────┬──────────┬──────────┬──────────┬──────────┘
        │          │          │          │          │
  Perception   Tracking    Spatial    Policy     Anomaly
-   Agent        Agent      Agent      Agent     Reasoning
+   Agent        Agent      Agent      Agent     Rules+Jev
        │          │          │          │          │
        └──────────┴──────────┴──────────┴──────────┘
                              │
@@ -139,9 +139,11 @@ Keep one structured state object. Agents read/write through a schema, not free-f
 | Spatial | layout edits, clearance events | updated graph + occupancy | NetworkX / JSON graph |
 | Policy / Schedule | time, roles, access rules | expected presence set | deterministic first |
 | Residual Sensing | vibration / acoustic / access logs | residual evidence events | mocked in Stage 1–2 |
-| Anomaly Reasoning | world state + evidence | conflict list + confidence | rule + LLM hybrid |
-| Explanation | conflict + evidence | operator-facing text | cite evidence IDs |
-| Supervisor | all agent outputs | next action / alert / no-alert | LangGraph supervisor |
+| Anomaly Reasoning | world state + evidence | conflict list or `unknown` | **deterministic rules first**; never call a model on a hard hit |
+| Jev (System One) | filtered JSON state | `next_action` Choice, Nouls, severity Score, confidence | only if policy is `unknown`, exception text exists, or C5 disagreement |
+| Explanation | conflict + evidence | operator-facing text | generative LLM; cite evidence IDs |
+| Citation check | explanation + evidence snippets | supported / unsupported / review | second Jev call; cannot change the decision |
+| Supervisor | rule output + Jev answers | next action / alert / no-alert / review | LangGraph; **confidence-gated** |
 
 ### 3.4 Decision rule (high level)
 
@@ -159,7 +161,82 @@ if layout_changed AND track crosses new forbidden edge:
     raise dynamic_layout_conflict
 ```
 
-The LLM should **explain and adjudicate ambiguous cases**, not be the only detector.
+The LLM should **explain**. Jev should **adjudicate remaining ambiguity**. Hard policy hits skip both.
+
+**Do not call Jev when** occupancy is supported and policy is already `prohibited` or `permitted` at event time. Fire the structured decision from the policy monitor.
+
+**Call Jev when** authorization is `unknown`, a written exception/note exists, or vision and residual disagree (C5). Send a *filtered* state: precomputed booleans (`after_hours`, `clearance_active`), occupancy belief, residual health, exception text. Do **not** send raw clocks, the full graph, or images. Jev is text/JSON only, weak at date math and counting, and does not generate explanations.
+
+Fail-safe: Jev API error, timeout, or low Choice confidence → `needs_review`. High-stakes C1/C3 alerts need a higher confidence bar than C5 verification. Thresholds are calibrated on Suite A, not copied from cookbooks as claimed accuracy.
+
+### 3.5 Jev filtered state and question set (Stage 1)
+
+Python client: `typesafe-sdk` `TypeSafeClient().system_one(state=..., questions=...)` with model `jev-latest`. Requires `TYPESAFE_API_KEY` server-side. English-primary. No images.
+
+Example filtered state (code computes clocks and counts first):
+
+```json
+{
+  "zone": "LAB_A",
+  "after_hours": true,
+  "clearance_active": true,
+  "policy_result": "unknown",
+  "occupancy_belief": "supported",
+  "visual_people_count": 1,
+  "residual_event": "none",
+  "residual_sensor_healthy": true,
+  "role_hypothesis": "unknown",
+  "exception_notes": "Escort required for contractors in LAB_A.",
+  "candidate_conflict": "C2_or_C4",
+  "evidence_ids": ["cam_2_frame_1044", "clearance_LAB_A_20:41"]
+}
+```
+
+One batched request (ask speculative questions together; ignore unused answers in code):
+
+```python
+from typesafe_sdk import Choice, Noul, Score
+
+questions = {
+    "next_action": Choice(
+        instructions="Given this filtered presence case, what should the supervisor do next?",
+        criteria={
+            "alert": "Supported policy conflict; notify the operator.",
+            "no_alert": "Presence is permitted or not supported; do not alert.",
+            "needs_review": "Evidence or permission is too uncertain to act.",
+            "request_adjacent_camera": "Another camera could resolve occupancy.",
+            "request_clip": "A short clip could resolve occupancy.",
+        },
+    ),
+    "exception_plausible": Noul(
+        instructions="Do `exception_notes` plausibly authorize this occupancy?",
+    ),
+    "evidence_sufficient": Noul(
+        instructions="Is the listed evidence enough to support a conflict without more sensors?",
+    ),
+    "residual_likely_noise": Noul(
+        instructions="If a residual event is present, is it more likely noise than occupancy?",
+    ),
+    "unknown_role_should_not_deny": Noul(
+        instructions="If `role_hypothesis` is unknown, should authorization stay unknown rather than denied?",
+    ),
+    "should_request_verification": Noul(
+        instructions="If vision is empty and residual fired with a healthy sensor, should the system request verification of possible occupancy (not declare a hidden person)?",
+    ),
+    "severity": Score(
+        instructions="How urgently should an operator look at this case?",
+        criteria=[
+            "Can wait; log only.",
+            "Review this shift.",
+            "Look now; possible restricted-zone occupancy.",
+        ],
+    ),
+}
+```
+
+Code then gates: if `next_action.confidence` is below the Suite-A-calibrated floor, force `needs_review`. Never let Jev override an explicit `prohibited` from the policy service.
+
+Citation check (second request, after the LLM writes the note): Choice `supported` / `unsupported` / `review` over explanation vs evidence snippets; Noul `invents_identity`.
 
 ---
 
@@ -170,7 +247,8 @@ The LLM should **explain and adjudicate ambiguous cases**, not be the only detec
 | Layer | Choice | Why |
 |---|---|---|
 | Agent orchestration | **LangGraph** (supervisor + specialized nodes) | explicit state, loops, tool calls, inspectable |
-| LLM / VLM | **Gemini 2.x Flash** or **GPT-4o** for cloud; **Qwen2.5-VL / Qwen2-VL** via Ollama for local | structured JSON + scene description |
+| System One adjudicator | **Jev** via `typesafe-sdk` (`jev-latest`) | typed Choice/Noul/Score + calibrated confidence; cheap parallel questions; **not** a VLM |
+| LLM / VLM | **Gemini 2.x Flash** or **GPT-4o** for cloud; **Qwen2.5-VL / Qwen2-VL** via Ollama for local | perception JSON + explanation text only |
 | Local inference | Ollama + OpenAI-compatible API | cost control, offline tests |
 | Person/face detection | YOLOv8/YOLOv11 or YOLO-Face + ByteTrack / BoT-SORT | VLMs are weak at boxes and re-ID |
 | Spatial graph | NetworkX + JSON schema; optional Neo4j later | simple, dynamic, queryable |
@@ -189,17 +267,22 @@ The LLM should **explain and adjudicate ambiguous cases**, not be the only detec
 - Multi-robot fleet tooling
 - Heavy digital-twin CAD import
 - Production access-control integration before ethics / data policy is written
+- Jev as a camera model, people counter, timestamp comparator, or explanation writer
+- Calling Jev on every tick when the policy monitor already returned a hard hit
 
-### 4.3 VLM role vs classical CV
+### 4.3 VLM vs Jev vs classical CV
 
-VLMs **can** notice faces and people, describe them, and reason about context.  
-They **cannot** replace a detector + tracker for reliable identity continuity.
+VLMs **can** notice faces and people, describe them, and write explanations.  
+They **cannot** replace a detector + tracker for reliable identity continuity.  
+Jev **can** return fast typed decisions over JSON world state.  
+Jev **cannot** see images, generate operator text, or reliably do arithmetic/date comparison.
 
 Use this split:
 
 - Detector/tracker: *where is a person, same person over time?*
-- VLM: *what is happening, does this look consistent with role/context, how do we explain it?*
-- Policy engine: *is this allowed?*
+- VLM: *what is happening in the frame; how do we phrase the operator note?*
+- Policy engine (code): *is this allowed given time-valid rules?*
+- Jev: *given precomputed flags and notes, what next action, and is this explanation faithful?*
 
 ---
 
@@ -320,11 +403,14 @@ Work:
 
 - Replace camera input with authored scene descriptions
 - Implement Policy Agent as deterministic rules
-- Implement Anomaly Reasoning Agent (rules + LLM adjudicator)
-- Implement Explanation Agent
+- Implement Anomaly Reasoning as rules first; if the result is a hard hit, skip Jev
+- Implement Jev adjudicator (`typesafe-sdk`, `jev-latest`) only for `unknown` / exception / C5 disagreement
+- Confidence-gate supervisor actions; API failure → `needs_review`
+- Implement Explanation Agent (LLM) plus Jev citation check
 - Author 20 scripted scenarios covering C1–C7
-- Unit tests for each conflict type
+- Unit tests for each conflict type, including “hard hit never calls Jev”
 - Confusion cases: authorized overtime, escort exception, sensor false positive
+- Ablate rules-only vs Jev vs LLM adjudicator on the same filtered state
 
 Scenario format:
 
@@ -344,6 +430,8 @@ Exit criteria:
 - ≥90% correct on scripted conflicts
 - Explanations mention zone, policy, and evidence
 - Layout-change scenarios work without touching vision
+- Hard policy hits make zero Jev/LLM adjudicator calls
+- Jev kept only if it improves held-out Suite A accuracy–cost vs rules-only
 
 Deliverable: `stage1_text_reasoning` + scenario pack v1.
 
@@ -535,8 +623,9 @@ Do not report only classic video-anomaly AUC.
 | Residual vs vision-only | ΔF1 when residual stream is added |
 | Dynamic layout robustness | F1 before vs after graph edit |
 | Explanation quality | human 1–5 rubric: correctness, evidence use, actionability |
+| Adjudicator cost | Jev vs LLM vs rules-only F1, latency, call count |
 | Latency | time from frame to alert |
-| Stability | JSON validity rate, track ID switches |
+| Stability | JSON validity rate, track ID switches, Jev fail-safe rate |
 
 ### 8.2 Scenario suites
 
@@ -557,9 +646,11 @@ Smaller set, higher realism, ethics constrained.
 1. Vision-only VLM: “is anything unusual?”
 2. Detector + rules, no VLM
 3. VLM + rules, no multi-agent supervisor
-4. Full multi-agent system (proposed)
+4. Full system: rules + Jev on ambiguous cases + LLM explanations + Jev citation check
 
-The paper story is: **context + dynamic spatial state + residual fusion beats generic visual anomaly prompts.**
+Adjudicator ablations of (4), same evidence: (4a) rules-only (`unknown` → `needs_review`); (4b) Jev; (4c) LLM adjudicator. Keep Jev only if it wins the accuracy–cost frontier on held-out Suite A.
+
+The paper story is: **context + dynamic spatial state + residual fusion beats generic visual anomaly prompts.** Jev is a cost/uncertainty tool, not the novelty claim.
 
 ### 8.4 Explanation rubric
 
@@ -571,7 +662,7 @@ Score 1–5 on:
 4. Does not invent identity
 5. Suggests a sane next action
 
-Use a second LLM-as-judge only after a human calibration set of 20 explanations.
+Use a second LLM-as-judge only after a human calibration set of 20 explanations. Record Jev citation-check labels as an auxiliary score, not as a replacement for the human rubric.
 
 ---
 
@@ -604,6 +695,7 @@ presence-anomaly/
       policy.py
       residual.py
       anomaly.py
+      jev_adjudicator.py
       explanation.py
     ingest/
       images.py
@@ -617,6 +709,7 @@ presence-anomaly/
     test_conflicts.py
     test_graph_updates.py
     test_schemas.py
+    test_jev_gating.py
   notebooks/
     demo_stage1.ipynb
     demo_stage4.ipynb
@@ -629,6 +722,9 @@ presence-anomaly/
 - Perception never outputs real names unless an approved ID source already attached that name.
 - Prefer clothing, role cues, track IDs.
 - If confidence < threshold, emit `needs_review` rather than a hard alert.
+- Jev never sees images, raw clocks, or the full graph; only filtered flags and notes.
+- Jev API failure or low confidence is `needs_review`, never silent-clear and never a hard alert.
+- Jev cannot override an explicit policy `prohibited` / `permitted`.
 - Supervisor may silence repeat alerts for the same track/zone/type within a cooldown.
 - All prompts require JSON. Repair node retries once, then fails safe.
 - Log evidence IDs so explanations are auditable.
@@ -660,7 +756,10 @@ Minimum publishable software claim:
 | Risk | Impact | Mitigation |
 |---|---|---|
 | VLM JSON drift | pipeline breaks | Pydantic validation + repair node |
-| VLM identity hallucination | ethics / false alerts | track IDs only; no name output |
+| Jev API outage / low confidence | missed or delayed alerts | fail to `needs_review`; never silent-clear |
+| Jev date/count errors | wrong after-hours or occupancy | compute clocks and counts in code; send booleans only |
+| Jev used as VLM | no images supported | keep detector + VLM for perception |
+| VLM identity hallucination | ethics / false alerts | track IDs only; no name output; Jev `invents_identity` Noul |
 | Face recognition temptation | legal / ethics | out of scope unless separately approved |
 | Isaac Sim hardware / time sink | delays core claims | keep it Stage 5 optional |
 | Residual sensors unavailable | RQ3 blocked | mock first; treat fusion as first-class even with synthetic events |
@@ -722,7 +821,7 @@ Do these in order this week:
 1. Freeze the zone map (8 zones is enough).
 2. Write `policies.yaml` for those zones.
 3. Implement world-state + NetworkX graph.
-4. Implement Stage 1 supervisor with mocked perception.
+4. Implement Stage 1 supervisor with mocked perception, deterministic policy, and Jev only on ambiguous cases.
 5. Author 10 scenarios: 2 residual, 2 after-hours, 2 temporary-zone, 2 access-denied, 2 negatives.
 6. Only after those pass, connect a VLM.
 
@@ -730,7 +829,7 @@ Do these in order this week:
 
 ## 16. One-Page Architecture Summary
 
-**Ingest** frames or mocks → **detect/track people** → **VLM structures the scene** → **spatial graph assigns zone** → **policy computes expected presence** → **anomaly agent diffs observed vs expected, including residual events** → **supervisor decides alert** → **explanation agent writes the operator note**.
+**Ingest** frames or mocks → **detect/track people** → **VLM structures the scene** → **spatial graph assigns zone** → **policy computes authorized presence in code** → **hard hit: emit decision** / **ambiguous: Jev next_action + Nouls** → **supervisor confidence-gates** → **LLM writes the operator note** → **Jev citation check**.
 
 That is the system. Everything else is fidelity.
 

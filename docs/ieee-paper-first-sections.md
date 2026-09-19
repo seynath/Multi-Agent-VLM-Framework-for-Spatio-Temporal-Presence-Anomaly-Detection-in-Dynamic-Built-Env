@@ -9,9 +9,9 @@
 
 ## Abstract
 
-Video anomaly detection (VAD) systems typically flag events that *look* unusual—running, fighting, or loitering—relative to a learned visual prior. In operational facilities, however, many high-stakes failures are *contextual presence conflicts*: a person occupies a zone that contradicts role, schedule, access policy, clearance status, or a recently changed layout. Such conflicts can be visually ordinary and therefore invisible to reconstruction, weakly supervised, and even recent vision-language VAD models. This paper proposes a hybrid multi-agent vision-language framework that treats presence conflict as a decision over uncertain occupancy evidence and time-valid building state. A detector–tracker produces spatial continuity; a vision-language model (VLM) emits structured scene descriptions; residual sensors supply complementary occupancy cues; a versioned spatial graph binds observations to zones; and a deterministic policy monitor evaluates the rules that were valid at event time. A supervisor agent may request additional evidence for unresolved cases, and an explanation component cites the observations, policies, and state versions that support each decision. The study will evaluate the framework on scripted symbolic episodes, labeled image/clip suites, layout-change pairs that reuse the same visual evidence, and an ethics-gated controlled pilot. Primary outcomes are per-conflict precision, recall, and F1, residual-fusion ΔF1, robustness to delayed graph updates, explanation faithfulness, and decision latency. The aim is to establish when policy-aware multi-agent reasoning improves presence monitoring and when a simpler temporal policy monitor is sufficient.
+Video anomaly detection (VAD) systems typically flag events that *look* unusual—running, fighting, or loitering—relative to a learned visual prior. In operational facilities, however, many high-stakes failures are *contextual presence conflicts*: a person occupies a zone that contradicts role, schedule, access policy, clearance status, or a recently changed layout. Such conflicts can be visually ordinary and therefore invisible to reconstruction, weakly supervised, and even recent vision-language VAD models. This paper proposes a hybrid multi-agent vision-language framework that treats presence conflict as a decision over uncertain occupancy evidence and time-valid building state. A detector–tracker produces spatial continuity; a vision-language model (VLM) emits structured scene descriptions; residual sensors supply complementary occupancy cues; a versioned spatial graph binds observations to zones; and a deterministic policy monitor evaluates the rules that were valid at event time. Hard policy hits never call a language model. Ambiguous cases (unknown authorization, written exceptions, vision–residual disagreement) are adjudicated by a System One decision model (Jev) that returns typed probabilities rather than generated text [33], [34]. A supervisor may request additional evidence when confidence is low, and an explanation component (a generative LLM) cites the observations, policies, and state versions that support each decision; Jev then checks those citations for faithfulness. The study will evaluate the framework on scripted symbolic episodes, labeled image/clip suites, layout-change pairs that reuse the same visual evidence, and an ethics-gated controlled pilot. Primary outcomes are per-conflict precision, recall, and F1, residual-fusion ΔF1, robustness to delayed graph updates, explanation faithfulness, and decision latency. The aim is to establish when policy-aware multi-agent reasoning improves presence monitoring and when a simpler temporal policy monitor is sufficient.
 
-**Keywords:** video anomaly detection, vision-language models, multi-agent systems, occupancy estimation, spatial graphs, access policy, explainable AI, built environments.
+**Keywords:** video anomaly detection, vision-language models, multi-agent systems, occupancy estimation, spatial graphs, access policy, explainable AI, System One models, built environments.
 
 ---
 
@@ -66,7 +66,7 @@ Two further distinctions are required. *Observed presence* is an occupancy hypot
 
 This first-draft manuscript specifies the scientific claim, related-work gap, architecture, and experimental design. The intended contributions of the completed study are:
 
-1. A **hybrid multi-agent architecture** that separates perception, tracking, spatial state, policy evaluation, residual fusion, and explanation, under a supervisor that may request additional evidence only when the core decision is unresolved.
+1. A **hybrid multi-agent architecture** that separates perception, tracking, spatial state, deterministic policy evaluation, residual fusion, and explanation, with a System One model (Jev) used only to adjudicate unresolved cases and to check explanation citations, under a supervisor that may request additional evidence when confidence is low.
 2. A **versioned spatial-graph method** that retrieves the graph, policy, and calibration valid at event time, and that treats announced layout edits as a distinct experimental setting from unannounced physical reconfiguration.
 3. A **residual–vision fusion protocol** that treats sensor disagreement as possible occupancy or sensor fault, rather than as Boolean proof of a hidden person.
 4. An **evaluation protocol** for presence conflicts—including same-video / two-policy pairs and layout-change pairs—rather than frame-level AUC on UCF-Crime-style labels.
@@ -104,7 +104,7 @@ The research questions retain the original proposal wording. Each question is op
 
 **RQ1.** How can multi-agent systems effectively coordinate Vision-Language Models and spatial reasoning to detect contextual presence anomalies in built environments?
 
-*Operationalization.* Compare a vision-only VLM prompt, a detector-and-rule pipeline, a single VLM agent with the same tools, and the proposed supervisor-plus-specialists architecture on conflict types C1–C7, holding evidence and observation budget constant.
+*Operationalization.* Compare a vision-only VLM prompt, a detector-and-rule pipeline, a single VLM agent with the same tools, and the proposed supervisor-plus-specialists architecture on conflict types C1–C7, holding evidence and observation budget constant. On the proposed architecture, ablate the adjudicator: rules-only, Jev, and a generative LLM, with equal filtered state.
 
 **RQ2.** What mechanisms allow a spatial model of a built environment to remain accurate and useful under dynamic layout changes (temporary zones, renovations, or reconfigurations)?
 
@@ -116,7 +116,7 @@ The research questions retain the original proposal wording. Each question is op
 
 **RQ4.** How can the system generate human-interpretable explanations for detected presence conflicts that support timely operational decision-making?
 
-*Operationalization.* Score template explanations versus constrained VLM explanations on a 1–5 human rubric (zone/time, violated rule, evidence use, identity restraint, actionability), with a blinded operator-judgement study on a calibrated subset.
+*Operationalization.* Score template explanations versus constrained VLM explanations on a 1–5 human rubric (zone/time, violated rule, evidence use, identity restraint, actionability), with a blinded operator-judgement study on a calibrated subset. Jev citation-check labels (`supported` / `unsupported` / `review`, `invents_identity`) are recorded as a cheap auxiliary score, not as a substitute for the human rubric.
 
 **RQ5.** How robust is the proposed framework when applied across different scales and types of built environments (e.g., single-floor facilities, multi-building campuses, or temporarily reconfigured spaces)?
 
@@ -126,7 +126,7 @@ The research questions retain the original proposal wording. Each question is op
 
 The corresponding hypotheses may be rejected; negative results will be retained.
 
-- **H1 (RQ1):** Selective specialist verification improves the accuracy–cost trade-off relative to an equally informed single agent and a deterministic policy monitor.
+- **H1 (RQ1):** Selective specialist verification, with Jev used only on unresolved cases, improves the accuracy–cost trade-off relative to an equally informed single agent, an LLM adjudicator, and a deterministic policy monitor.
 - **H2 (RQ2):** Event-time lookup of graph and policy versions reduces errors near state-change boundaries relative to latest-state lookup.
 - **H3 (RQ3):** Calibrated residual–vision fusion increases residual-presence recall at the same false-alert budget relative to vision-only detection.
 - **H4 (RQ4):** Evidence-grounded explanations improve operator judgement of alert validity without increasing unsupported identity claims.
@@ -208,7 +208,11 @@ Residual sensing—PIR, door contacts, badge logs, vibration, acoustic, or mmWav
 
 AnomalyRuler, VERA, Holmes-VAU, CoReVAD, CoAT, and AgenticVAU all produce natural-language rationales [14]–[16], [19]–[21]. Fluency is not faithfulness. A VLM can name the wrong zone, invent an identity, or cite a policy that was not in force. The relevant evaluation is whether explanations (i) name the correct zone and time, (ii) name the violated rule, (iii) point to stored evidence identifiers, (iv) refrain from inventing identity, and (v) suggest a sane next action. LLM-as-judge is acceptable only after calibration against a human set.
 
-### H. Synthesis, Comparison, and Research Gap
+### H. Calibrated Structured Decision Models
+
+Recent System One models such as Jev are trained to return typed answers and calibrated probabilities over a caller-defined question set, rather than generated text [33], [34]. They accept text or JSON state only (not images or video), evaluate Choice, Score, and Noul questions in parallel, and expose confidence that software can use to act or escalate. This is complementary to VLM-based VAD: it does not detect people in pixels, and it does not write operator notes. It is a candidate for *routing and verification* after occupancy and policy have already been computed in code. Using a generative LLM for every next-action decision is therefore not required, and would be a poorer fit for latency, cost, and auditability. Jev remains an empirical component: it is retained only if it improves the accuracy–cost frontier against rules-only and LLM adjudicators on held-out Suite A.
+
+### I. Synthesis, Comparison, and Research Gap
 
 Table II summarizes representative systems against the capabilities required by presence-conflict detection. A filled cell means the cited work *targets* that capability as a first-class design goal, not that the present authors have re-implemented it.
 
@@ -242,15 +246,15 @@ The candidate gap is therefore not “no one has used VLMs, agents, or graphs fo
 Four principles govern the architecture.
 
 1. **Separate occupancy, identity hypothesis, authorization, and operator action.** A vibration event does not prove a person. A track is not a legal identity. Unknown permission is not denial. An alert is decision support, not enforcement.
-2. **Deterministic components own authoritative state.** Graph patches and policy evaluation are validated services. LLMs may describe, adjudicate ambiguous cases, and phrase explanations; they may not silently rewrite geometry or permissions.
+2. **Deterministic components own authoritative state.** Graph patches, time-window tests, and policy evaluation are validated services. A System One model (Jev) may adjudicate *ambiguous* cases and check explanation citations [33], [34]. A generative LLM may phrase explanations. Neither model may rewrite geometry or permissions, compare raw clocks, or count occupants.
 3. **Event-time consistency.** Every graph, policy, clearance, and calibration record has `valid_from` / `valid_to` (when it applies) and `recorded_at` (when the system learned it). Every observation has `event_time` and `received_at`. Live decisions use only records already received and valid for the event. Later corrections amend; they do not overwrite history.
-4. **Fail safe.** Low confidence yields `needs_review` or `unresolved`, not a hard alert. Invalid JSON from a VLM is retried once, then failed safe. Identity output is restricted to track IDs and trusted credential associations.
+4. **Fail safe.** Low Jev confidence, a Jev API error, or invalid VLM JSON yields `needs_review` or `unresolved`, not a hard alert. Identity output is restricted to track IDs and trusted credential associations.
 
 ### B. Layered Architecture
 
-Fig. 1 shows the processing path. Sensing feeds a perception service and a residual-event bus. Tracking maintains identity *hypotheses*. The spatial service assigns tracks to zones on the current graph version. The policy service computes the authorized-presence set. An occupancy estimator fuses usable visual and residual evidence. Anomaly reasoning diffs occupancy against authorization. Unresolved cases enter a bounded supervisor loop. Explanations are rendered last and cannot change the structured decision.
+Fig. 1 shows the processing path. Sensing feeds a perception service and a residual-event bus. Tracking maintains identity *hypotheses*. The spatial service assigns tracks to zones on the current graph version. The policy service computes the authorized-presence set. An occupancy estimator fuses usable visual and residual evidence. Deterministic anomaly rules emit a hard decision when occupancy is supported and authorization is explicitly prohibited or permitted. Only unknown, exception, or vision–residual disagreement cases are sent to Jev. The supervisor applies confidence-gated routing. Explanations are rendered by a generative LLM and cannot change the structured decision; Jev then checks citation faithfulness.
 
-**Fig. 1.** System architecture for policy-aware presence-conflict detection.
+**Fig. 1.** System architecture for policy-aware presence-conflict detection. Jev is invoked only after occupancy and policy flags have been computed in code.
 
 ```mermaid
 flowchart TB
@@ -262,10 +266,13 @@ flowchart TB
   spatial --> world[Shared_World_State]
   occupancy --> world
   policy[Policy_Agent] --> world
-  world --> anomaly[Anomaly_Reasoning]
-  anomaly --> supervisor[Supervisor_Agent]
+  world --> anomaly[Anomaly_Rules]
+  anomaly -->|hard_decision| supervisor[Supervisor_Agent]
+  anomaly -->|unknown_or_ambiguous| jev[Jev_Decision]
+  jev --> supervisor
   supervisor --> explanation[Explanation_Agent]
-  explanation --> operator[Operator_UI]
+  explanation --> citeCheck[Jev_Citation_Check]
+  citeCheck --> operator[Operator_UI]
   supervisor -->|request_evidence| perception
   supervisor -->|request_evidence| residual
 ```
@@ -287,9 +294,11 @@ COMPONENT ROLES AND AUTHORITY LIMITS
 | Policy / schedule | Service | Time, roles, access rules | Authorized-presence set; `{permitted, prohibited, unknown}` | Cannot invent exceptions |
 | Residual sensing | Service / mock | Vibration, acoustic, door, badge | Residual events + sensor health | Event \(\neq\) identity or entry proof |
 | Occupancy estimator | Service | Visual tracks + residual + health | Occupancy belief and uncertainty | No permission judgement |
-| Anomaly reasoning | Hybrid | World state | Conflict list, confidence, decision class | LLM adjudicates ambiguity; rules own hard constraints |
-| Supervisor | Agent | Agent outputs + budgets | Next tool call, alert, no-alert, unresolved | Cannot overrule an explicit policy without new trusted evidence |
-| Explanation | Agent | Structured decision + evidence IDs | Operator-facing text | May rephrase, not add facts |
+| Anomaly rules | Service | World state + time-valid policy flags | Hard `supported conflict` / `permitted` / `no presence`, or `unknown` | Owns explicit authorization; never calls Jev on a hard hit |
+| Jev (System One) | Service call | Filtered JSON (precomputed `after_hours`, clearance, occupancy, residual health, exception notes) | Choice `next_action`, Nouls, Score `severity`, confidence | Text/JSON only; no images; no generated text; cannot write policy or graph |
+| Supervisor | Agent | Rule output + Jev answers + budgets | Alert, no-alert, `needs_review`, or evidence request | Confidence-gated; cannot overrule an explicit `prohibited` without new trusted evidence |
+| Explanation | Agent | Structured decision + evidence IDs | Operator-facing text | Generative LLM may rephrase, not add facts |
+| Citation check | Jev call | Explanation + evidence snippets | `supported` / `unsupported` / `review`; Noul `invents_identity` | May flag the note; may not change the decision |
 
 Perception uses a detector (YOLOv8/YOLOv11-class) for boxes, optionally followed by a VLM on crops for structured description [11], [23]. The VLM is asked for JSON conforming to a schema: people list, scene summary, confidence, and limitations. Tracking uses ByteTrack or BoT-SORT [24], [25]. Face crops, if used at all, are appearance attributes (visible/occluded), not a biometric gallery.
 
@@ -320,9 +329,21 @@ The core path is:
 3. map tracks to candidate zones on \(G_t\);
 4. update occupancy beliefs, including residual evidence and sensor health;
 5. retrieve \(\pi_t\) and evaluate authorization in three values: permitted, prohibited, unknown;
-6. emit a structured decision: **supported conflict**, **permitted presence**, **no presence detected**, or **unresolved / needs review**;
-7. if unresolved and budget remains, the supervisor may request an adjacent camera, a short clip, an access-event window, or the current zone definition, then re-evaluate;
-8. render an explanation from the structured decision.
+6. if occupancy is supported and authorization is explicitly **prohibited** or **permitted**, emit that structured decision **without calling Jev**;
+7. if the case is `unknown`, cites a written exception, or is a C5 vision–residual disagreement, send a *filtered* JSON state to Jev (precomputed booleans such as `after_hours`, not raw clocks);
+8. apply confidence-gated routing: high-confidence `alert` or `no_alert` is acted on; low confidence or API failure becomes `needs_review`; `request_adjacent_camera` / `request_clip` consume the evidence budget;
+9. render an explanation from the structured decision with a generative LLM;
+10. run a Jev citation check on the explanation (supported / unsupported / review, plus `invents_identity`).
+
+Jev is not asked to compare timestamps, count people, or invent a policy. Those operations remain in code because System One models are unreliable at arithmetic and date ordering [33]. Time windows are evaluated first; the model sees the result as `after_hours: true`.
+
+One batched Jev request (speculative fan-out) is the default for an ambiguous case:
+
+- **Choice** `next_action`: `alert`, `no_alert`, `needs_review`, `request_adjacent_camera`, `request_clip`.
+- **Nouls** (in the same call): `exception_plausible`, `evidence_sufficient`, `residual_likely_noise`, `unknown_role_should_not_deny`, and for C5 `should_request_verification`.
+- **Score** `severity`: operator-priority levels (not the authorization verdict).
+
+Confidence thresholds (for example, a higher bar for C1/C3 alerts than for C5 verification) will be **calibrated on Suite A**; they are not claimed accuracy. A C5 Noul may only trigger verification of possible occupancy; it does not establish a hidden person.
 
 High-level rules (not Boolean proofs) include:
 
@@ -333,7 +354,7 @@ High-level rules (not Boolean proofs) include:
 
 Persistence and grace periods are rule-specific. A sustained-occupancy rule may require several observations; a clearly observed prohibited boundary crossing may be instantaneous. Onset and termination conditions are defined before annotation.
 
-The LLM’s job is to explain and to adjudicate genuinely ambiguous cases (for example, an escort exception mentioned in a policy note). It is not the only detector.
+The LLM’s job is to **explain**. Jev’s job is to **adjudicate remaining ambiguity and check citations**. Neither is the detector for hard policy hits.
 
 ### F. Residual Fusion
 
@@ -346,14 +367,14 @@ A small hidden-state occupancy model (empty vs occupied, with explicit observati
 Implementation is staged by fidelity, because the novel claims live in orchestration, spatial state, and policy-aware reasoning rather than in photorealism.
 
 - **Stage 0:** schemas, empty graph, supervisor skeleton, no model calls.
-- **Stage 1:** text-only scenes and deterministic policy—the scientific prototype. If conflict logic fails here, simulation will not rescue it.
+- **Stage 1:** text-only scenes, deterministic policy, and Jev only on `unknown` / exception / C5 disagreement—the scientific prototype. If conflict logic fails here, simulation will not rescue it.
 - **Stage 2:** VLM JSON perception on stills, optional detector-first crops.
 - **Stage 3:** tracking, identity hypotheses, residual fusion on short clips.
 - **Stage 4:** live layout edits and operator loop (RQ2, RQ4).
 - **Stage 5 (optional):** higher-fidelity multi-camera simulation.
 - **Stage 6 (ethics-gated):** controlled real recordings.
 
-Recommended stack: Python services; LangGraph-style supervisor with inspectable state; Pydantic schemas; NetworkX spatial graph; YOLO-class detector plus ByteTrack/BoT-SORT; cloud or local VLM (Gemini / GPT-4o class, or Qwen2.5-VL via Ollama); FastAPI ingest; SQLite/Postgres world state; a simple operator UI. Isaac Sim is a Stage-5 option, not a day-one environment.
+Recommended stack: Python services; LangGraph-style supervisor with inspectable state; Pydantic schemas; NetworkX spatial graph; YOLO-class detector plus ByteTrack/BoT-SORT; TypeSafe `typesafe-sdk` with model `jev-latest` for System One adjudication [33], [34]; cloud or local VLM (Gemini / GPT-4o class, or Qwen2.5-VL via Ollama) for perception JSON and explanation text; FastAPI ingest; SQLite/Postgres world state; a simple operator UI. Isaac Sim is a Stage-5 option, not a day-one environment. Jev requires a server-side API key, is English-primary, and does not accept images.
 
 ### H. Ethics and Dual Use
 
@@ -372,9 +393,10 @@ Independent variables:
 - perception fidelity: authored text; VLM on frames; detector + VLM;
 - residual stream: off; Boolean disagreement flag; calibrated fusion;
 - spatial state: static graph; latest-state lookup; event-time lookup, with optional delay on announced edits;
-- architecture: vision-only VLM; detector + rules (no VLM); VLM + rules (single agent, same tools); full supervisor system.
+- architecture: vision-only VLM; detector + rules (no VLM); VLM + rules (single agent, same tools); full supervisor system;
+- adjudicator (on the same evidence, after deterministic policy): **rules-only** (never call a model on `unknown`); **Jev**; **generative LLM adjudicator**.
 
-Controls: identical evidence, identical tool access, and a shared maximum observation budget for architecture comparisons (RQ1). The same video under two policies tests contextual reasoning without confounding appearance (RQ2). Held-out episodes are annotated independently of system development.
+Controls: identical evidence, identical tool access, and a shared maximum observation budget for architecture comparisons (RQ1). The adjudicator factor is the fair test of whether Jev improves the accuracy–cost frontier relative to rules-only and an equally informed LLM. The same video under two policies tests contextual reasoning without confounding appearance (RQ2). Held-out episodes are annotated independently of system development.
 
 ### B. Scenario Suites
 
@@ -399,7 +421,9 @@ Public VAD footage (UCF-Crime, XD-Violence, ShanghaiTech) may be used only as a 
 1. **Vision-only VLM:** “Is anything unusual in this scene?” No policy or graph.
 2. **Detector + rules:** boxes, tracks, and a deterministic policy monitor; no VLM.
 3. **Single agent:** one VLM/LLM with the *same* tools, graph, residual events, and budget as the proposed system.
-4. **Proposed multi-agent system.**
+4. **Proposed multi-agent system** (rules + Jev on ambiguous cases + LLM explanations + Jev citation check).
+
+Adjudicator ablations of Baseline 4, holding evidence fixed: (4a) rules-only with `unknown` → `needs_review`; (4b) Jev; (4c) LLM adjudicator. Jev is **conditional**: it is kept in the recommended system only if it improves event F1, false alerts, or cost/latency on held-out Suite A. Cookbook confidence cut-offs are examples to calibrate, not claimed operating points.
 
 Baseline 1 shows that generic visual abnormality is the wrong task. Baseline 2 is the strongest engineering alternative and may win; that outcome is scientifically useful. Baseline 3 isolates whether specialization and a supervisor add value beyond tool access (RQ1). Comparing against a generic VLM that cannot see the policy would not be a fair test.
 
@@ -411,7 +435,7 @@ Detection is evaluated at **episode / event level**, not only frame-level AUC.
 - False alerts per monitored hour on naturalistic negatives.
 - Residual fusion: ΔF1 (and recall at fixed false-alert rate) when the residual stream is added (RQ3); calibration of occupancy scores (reliability diagrams / ECE).
 - Dynamic layout: F1 before versus after graph edit; error rate in a window around the change; recovery time after a delayed patch (RQ2).
-- Architecture cost: decision latency, VLM calls, JSON validity rate, track ID switches (RQ1).
+- Architecture cost: decision latency, VLM calls, Jev calls, JSON validity rate, track ID switches (RQ1).
 - Explanation rubric, scored 1–5 (RQ4):
   1. names the correct zone and time;
   2. names the violated rule;
@@ -430,7 +454,7 @@ Each episode has onset, offset, policy version, spatial version, evidence refere
 
 Stage 1 is the scientific core. Isaac Sim or other photoreal simulation starts only if Stage-1 conflict tests pass, Stage-2 JSON perception is stable, GPU time is actually available, and cheaper multi-view data cannot provide the needed ground truth. Stage 6 does not start without ethics approval, consent text, and a deletion policy.
 
-If specialist agents do not improve the accuracy–cost frontier over Baseline 2 or 3, the paper will report a **temporal policy monitor** as the recommended system and retain multi-agent verification as a negative or conditional result. That outcome still answers RQ1.
+If specialist agents do not improve the accuracy–cost frontier over Baseline 2 or 3, the paper will report a **temporal policy monitor** as the recommended system and retain multi-agent verification as a negative or conditional result. If Jev does not beat rules-only or the LLM adjudicator on held-out Suite A, the paper will report that result and drop Jev from the recommended stack. Either outcome still answers RQ1.
 
 ### G. Threats to Validity
 
@@ -507,6 +531,10 @@ If specialist agents do not improve the accuracy–cost frontier over Baseline 2
 
 [32] P. Zhang, Z. Tao, W. Yang, M. Chen, S. Ding, X. Liu, R. Yang, and H. Zhang, “Unveiling personnel movement in a larger indoor area with a non-overlapping multi-camera system,” arXiv:2104.04662, 2021.
 
+[33] TypeSafe AI, “System One,” TypeSafe documentation, 2026. [Online]. Available: https://docs.typesafe.ai/concepts/system-one
+
+[34] S. Runkle and H. Lovell, “Building a harness with Jev,” LangChain Blog, Sep. 17, 2026. [Online]. Available: https://www.langchain.com/blog/building-a-harness-with-jev
+
 ---
 
-*Note on citations.* Conference and journal items [1]–[16], [24], and [26]–[31] were verified against publisher or official open-access pages. Items [17]–[23], [25], and [32] are arXiv records (including 2025–2026 preprints); they are included because they are the closest multi-agent, VLM, occupancy, and indoor multi-camera neighbours, but they should be re-checked in IEEE Xplore and institutional databases before submission. This literature review is targeted, not a PRISMA systematic review.
+*Note on citations.* Conference and journal items [1]–[16], [24], and [26]–[31] were verified against publisher or official open-access pages. Items [17]–[23], [25], and [32] are arXiv records (including 2025–2026 preprints); they are included because they are the closest multi-agent, VLM, occupancy, and indoor multi-camera neighbours, but they should be re-checked in IEEE Xplore and institutional databases before submission. Items [33] and [34] are vendor documentation and a product blog, cited only to identify the System One/Jev interface; they are not peer-reviewed computer-vision results. This literature review is targeted, not a PRISMA systematic review.
