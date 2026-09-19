@@ -2,7 +2,7 @@
 
 **Product:** Presence-conflict operator  
 **Type:** Research prototype (not a production access-control product)  
-**Status:** Stage 0 + Stage 1 close-out delivered; Stage 2 not started  
+**Status:** Stage 0–3 v1 (Jev kept; clips + tracks); residual bus not started  
 **Owner:** research implementation  
 **Related:** [implementation plan](presence-anomaly-implementation-plan.md), [IEEE draft](ieee-paper-first-sections.md)
 
@@ -38,8 +38,8 @@ There is no SSO, no production badge system, and no live camera requirement in S
 
 ## Out of scope (until later stages)
 
-- Webcam / VLM perception (Stage 2)
-- Multi-frame tracking and identity hypotheses (Stage 3)
+- Webcam / live cameras (later Stage 2+)
+- Residual event bus + C5 fusion on clips (remainder of Stage 3)
 - Full live graph editing + playback demo (Stage 4)
 - Isaac Sim / real-world pilot (Stages 5–6)
 - MinIO evidence frames, Redis, auth/SSO

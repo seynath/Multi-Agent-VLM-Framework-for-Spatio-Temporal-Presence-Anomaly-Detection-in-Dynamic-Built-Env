@@ -5,9 +5,9 @@ Staged delivery copied from the [implementation plan](presence-anomaly-implement
 | Stage | Intent | Status |
 |---|---|---|
 | 0 Foundations | Repo, schemas, graph, stub supervisor | **Shipped** (2026-09-20) |
-| 1 Text-only reasoning | Mock scenes, rules first, Jev on ambiguous cases, operator UI | **Shipped** (2026-09-20) — 20 Suite A cases; RQ1 **dev-pack** table only |
-| 2 VLM perception | Images → structured JSON into the Stage 1 graph | **Not started** |
-| 3 Tracking + residual fusion | Tracks over time, C5 fusion with real residual events | **Not started** |
+| 1 Text-only reasoning | Mock scenes, rules first, Jev on ambiguous cases, operator UI | **Shipped** (2026-09-20) — Jev **kept** (gating/cost, not held-out accuracy) |
+| 2 VLM perception | Images → structured JSON into the Stage 1 graph | **v2 shipped** (2026-09-20) — inject + YOLO boxes + crop VLM; no 50-image F1 |
+| 3 Tracking + residual fusion | Tracks over time, C5 fusion with real residual events | **v1 shipped** (2026-09-20) — clips + persist-3-frames; residual bus not started |
 | 4 Dynamic layout demo | Live graph edits, playback, operator loop polish | **Partial** — console + patch API exist; live edit/playback not done |
 | 5 Higher-fidelity sim | Public video / cheap 3D first; Isaac Sim only if gated | **Not started** (optional) |
 | 6 Real-world pilot | Ethics-gated | **Not started** |
@@ -16,24 +16,31 @@ Staged delivery copied from the [implementation plan](presence-anomaly-implement
 
 - [x] 20 labelled Suite A scenarios
 - [x] Explicit C7 path-conflict scenario
-- [x] RQ1 ablation recorded on the **development** pack (rules vs Jev vs LLM); see [eval/rq1-ablation.md](eval/rq1-ablation.md)
+- [x] RQ1 ablation recorded on the **development** pack (S01–S10); see [eval/rq1-ablation.md](eval/rq1-ablation.md)
 - [x] Human spot-check of OpenRouter notes on S01 and S04 (zone, rule, evidence; C5 not a hidden person)
-- [ ] Keep or drop Jev using accuracy–cost on a **held-out** split — do not claim this until measured
+- [x] Held-out split recorded (S11–S20); see [eval/rq1-heldout.md](eval/rq1-heldout.md)
+- [x] Keep Jev — **decision** (hard-hit skip + fail-safe on ambiguous cases). Held-out accuracy did not distinguish rules/Jev/LLM. Not an F1 claim.
 
 ## Stage 2 — next major build
 
-- Image ingest (folder of frames; webcam optional)
-- Perception agent: forced JSON, no real names
-- Camera-to-zone table (manual)
-- Residual sensors still mocked
-- Exit: policy conflicts still fire when VLM JSON replaces `scene_text`
+- [x] Image ingest (folder of frames; webcam optional — webcam not in v1)
+- [x] Perception agent: forced JSON, no real names
+- [x] Camera-to-zone table (manual)
+- [x] Residual sensors still mocked
+- [x] Exit: policy conflicts still fire when perception JSON replaces `scene_text` (I01–I04 fixtures)
+- [x] Optional person detector, then VLM on crops
+- [x] Larger still pack / person-count check (not F1) — [eval/stage2-detector.md](eval/stage2-detector.md)
+- [ ] Webcam (optional)
+- [ ] 50-image count eval at ≥80% — not claimed from synthetic stick figures
+
+See [eval/stage2-inject.md](eval/stage2-inject.md) and [eval/stage2-detector.md](eval/stage2-detector.md).
 
 ## Stage 3
 
-- Tracker (ByteTrack / BoT-SORT)
-- Role as hypothesis, not biometrics
-- Residual event bus + C5 fusion
-- Short clips, not full days
+- [x] Tracker (IoU; ByteTrack when Ultralytics `track` is available)
+- [x] Role as hypothesis, not biometrics (`unknown` / `role_from_access_log` / `same_track_as_before`)
+- [x] Short clips, not full days (T01–T03, 4 frames; last-frame occupancy)
+- [ ] Residual event bus + C5 fusion
 
 ## Stage 4
 

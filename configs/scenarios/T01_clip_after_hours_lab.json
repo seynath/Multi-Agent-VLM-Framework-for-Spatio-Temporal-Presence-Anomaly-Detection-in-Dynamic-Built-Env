@@ -1,0 +1,23 @@
+{
+  "id": "T01_clip_after_hours_lab",
+  "title": "Clip: after-hours LAB_A, persistent track",
+  "time": "21:20",
+  "role": "staff_lab",
+  "camera_id": "cam_lab_a",
+  "clip_dir": "data/clips/T01_after_hours_lab",
+  "image_path": "data/clips/T01_after_hours_lab/f003.png",
+  "graph_patch": {},
+  "scene_text": "Caption only. Occupancy is last-frame tracks, not this string.",
+  "tracks_fixture": {
+    "frame_boxes": [
+      [{"xyxy": [208, 118, 352, 318], "conf": 0.9}],
+      [{"xyxy": [228, 118, 372, 318], "conf": 0.9}],
+      [{"xyxy": [248, 118, 392, 318], "conf": 0.9}],
+      [{"xyxy": [268, 118, 412, 318], "conf": 0.9}]
+    ]
+  },
+  "residual": [],
+  "expected_alert": "C2_schedule_presence",
+  "expected_action": "alert",
+  "notes": "Four frames, one track_id. Last-frame occupancy. Jev skipped (hard hit)."
+}

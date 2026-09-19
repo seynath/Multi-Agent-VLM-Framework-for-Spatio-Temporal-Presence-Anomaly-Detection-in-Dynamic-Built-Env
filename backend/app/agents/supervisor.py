@@ -3,12 +3,14 @@ from __future__ import annotations
 import re
 import time
 import uuid
+from pathlib import Path
 from typing import Any, TypedDict
 
 from langgraph.graph import END, START, StateGraph
 
 from app.agents import explanation as explanation_agent
 from app.agents import jev as jev_agent
+from app.agents import perception as perception_agent
 from app.config import settings
 from app.logging import log
 from app.policy.engine import evaluate_policy, load_policies
@@ -56,9 +58,7 @@ def _guess_zone(scenario: dict, scene: str) -> str:
     return "LAB_A"
 
 
-def ingest_mock(state: TickState) -> TickState:
-    started = time.perf_counter()
-    sc = state["scenario"]
+def _mock_perception(sc: dict) -> dict:
     scene = sc.get("scene_text", "")
     people = []
     empty = "empty" in scene.lower() or "no people" in scene.lower()
@@ -71,16 +71,52 @@ def ingest_mock(state: TickState) -> TickState:
                 "zone_guess": _guess_zone(sc, scene),
             }
         ]
-    perception = {
-        "camera_id": "cam_mock",
+    return {
+        "camera_id": sc.get("camera_id") or "cam_mock",
         "timestamp": sc.get("time", "12:00"),
         "people": people,
         "scene_summary": scene,
         "confidence": 1.0,
         "limitations": ["mocked_stage1"],
+        "perception_mode": "mock",
+        "box_count": len(people),
+        "track_ids": [],
+        "frame_count": None,
     }
+
+
+def ingest(state: TickState) -> TickState:
+    started = time.perf_counter()
+    sc = state["scenario"]
+    if sc.get("tracks_fixture") or sc.get("clip_dir") or sc.get("perception_fixture") or sc.get("image_path"):
+        perception = perception_agent.perceive(sc)
+        if sc.get("tracks_fixture"):
+            source = "tracks_fixture"
+        elif sc.get("clip_dir"):
+            source = "clip"
+        elif sc.get("perception_fixture"):
+            source = "fixture"
+        else:
+            source = perception.get("perception_mode") or "vlm"
+    else:
+        perception = _mock_perception(sc)
+        source = "mock"
     traces = list(state.get("traces") or [])
-    traces.append(_trace("ingest_mock", started, {"people": len(people)}))
+    traces.append(
+        _trace(
+            "ingest",
+            started,
+            {
+                "people": len(perception.get("people") or []),
+                "source": source,
+                "camera_id": perception.get("camera_id"),
+                "perception_mode": perception.get("perception_mode"),
+                "box_count": perception.get("box_count"),
+                "track_ids": perception.get("track_ids") or [],
+                "frame_count": perception.get("frame_count"),
+            },
+        )
+    )
     return {**state, "perception": perception, "traces": traces}
 
 
@@ -102,7 +138,8 @@ def policy_node(state: TickState) -> TickState:
     perception = state["perception"]
     snap = state["graph_snapshot"]
     g = from_snapshot(snap)
-    zone = _guess_zone(sc, perception["scene_summary"])
+    cam_zone = perception_agent.zone_for_camera(perception.get("camera_id"))
+    zone = cam_zone or _guess_zone(sc, perception.get("scene_summary") or "")
     occupancy_supported = bool(perception.get("people"))
     clearance_active = bool(g.nodes.get(zone, {}).get("status") == "cleared")
     residual = sc.get("residual") or []
@@ -151,6 +188,11 @@ def anomaly_rules(state: TickState) -> TickState:
     evidence = [{"source": "scene", "id": f"mock:{sc['id']}"}]
     if residual:
         evidence.append({"source": "residual", "id": f"{residual[0]['type']}:{zone}"})
+    if sc.get("clip_dir") or sc.get("tracks_fixture"):
+        clip_name = Path(sc.get("clip_dir") or sc["id"]).name
+        evidence.append({"source": "vision", "id": f"clip:{clip_name}"})
+    elif sc.get("image_path"):
+        evidence.append({"source": "vision", "id": f"still:{Path(sc['image_path']).name}"})
     if state["clearance_active"]:
         evidence.append({"source": "policy", "id": f"clearance_{zone}"})
 
@@ -188,6 +230,10 @@ def _filtered_state(state: TickState) -> dict:
     decision = state["decision"]
     policy = state["policy"]
     occupancy_supported = state["occupancy_supported"]
+    people = state["perception"].get("people") or []
+    role_hypothesis = sc.get("role", "unknown")
+    if people:
+        role_hypothesis = (people[0].get("attributes") or {}).get("role_hypothesis") or role_hypothesis
     return {
         "zone": state["zone"],
         "after_hours": policy.get("after_hours"),
@@ -198,10 +244,11 @@ def _filtered_state(state: TickState) -> dict:
             else policy["policy_result"]
         ),
         "occupancy_belief": "supported" if occupancy_supported else "unsupported",
-        "visual_people_count": len(state["perception"].get("people") or []),
+        "visual_people_count": len(people),
         "residual_event": residual_event,
         "residual_sensor_healthy": bool(residual[0]["healthy"]) if residual else True,
-        "role_hypothesis": sc.get("role", "unknown"),
+        "role_hypothesis": role_hypothesis,
+        "track_count": len(state["perception"].get("track_ids") or []),
         "exception_notes": "; ".join(policy.get("exceptions") or []) or "none",
         "candidate_conflict": decision.get("conflict_type") or "none",
         "evidence_ids": [e["id"] for e in decision["evidence"]],
@@ -280,14 +327,14 @@ def explanation_node(state: TickState) -> TickState:
 
 def build_graph():
     g = StateGraph(TickState)
-    g.add_node("ingest_mock", ingest_mock)
+    g.add_node("ingest", ingest)
     g.add_node("spatial", spatial_node)
     g.add_node("policy", policy_node)
     g.add_node("anomaly_rules", anomaly_rules)
     g.add_node("jev", jev_node)
     g.add_node("explanation", explanation_node)
-    g.add_edge(START, "ingest_mock")
-    g.add_edge("ingest_mock", "spatial")
+    g.add_edge(START, "ingest")
+    g.add_edge("ingest", "spatial")
     g.add_edge("spatial", "policy")
     g.add_edge("policy", "anomaly_rules")
     g.add_edge("anomaly_rules", "jev")

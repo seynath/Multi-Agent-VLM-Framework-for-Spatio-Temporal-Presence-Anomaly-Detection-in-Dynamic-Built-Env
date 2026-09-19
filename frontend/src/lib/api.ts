@@ -21,6 +21,9 @@ export type Scenario = {
   expected_alert: string | null;
   expected_action: string;
   notes?: string;
+  camera_id?: string;
+  image_path?: string;
+  clip_dir?: string;
 };
 
 export type Alert = {

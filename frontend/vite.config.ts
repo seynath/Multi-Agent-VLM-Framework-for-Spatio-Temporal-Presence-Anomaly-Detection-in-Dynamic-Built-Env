@@ -13,7 +13,7 @@ export default defineConfig({
     host: true,
     port: 5173,
     proxy: {
-      "^/(health|graph|runs|scenarios|alerts)": {
+      "^/(health|graph|runs|scenarios|alerts|stills|clips)": {
         target: api,
         changeOrigin: true,
       },

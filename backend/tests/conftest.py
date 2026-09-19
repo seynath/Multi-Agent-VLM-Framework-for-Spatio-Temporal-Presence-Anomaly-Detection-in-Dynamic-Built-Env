@@ -22,3 +22,11 @@ def stub_network(monkeypatch):
             "next_action": "needs_review",
         },
     )
+    monkeypatch.setattr(
+        "app.agents.perception._call_vlm",
+        lambda *args, **kwargs: (_ for _ in ()).throw(AssertionError("live VLM must not run in tests")),
+    )
+    monkeypatch.setattr(
+        "app.agents.detector.detect_people",
+        lambda *args, **kwargs: {"boxes": [], "skipped_reason": "test_stub"},
+    )

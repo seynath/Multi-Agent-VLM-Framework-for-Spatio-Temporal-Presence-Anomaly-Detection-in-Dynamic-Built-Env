@@ -8,8 +8,55 @@ The research claims and staged design stay in the [implementation plan](presence
 
 ### Planned next (see [status](status.md))
 
-- Stage 2: VLM perception on stills, injected into the existing supervisor
-- Held-out Suite A split before any accuracy–cost claim for Jev
+- Residual event bus + C5 fusion on clips
+
+## [0.6.0] — 2026-09-20
+
+Keep Jev (decision, not accuracy). Stage 3 v1 clips and tracks.
+
+### Added
+
+- Operator decision: **keep Jev** for hard-hit skip + ambiguous fail-safe. Held-out accuracy did not distinguish adjudicators. No F1.
+- 4-frame synthetic clips T01–T03; IoU tracker (ByteTrack if Ultralytics track is available)
+- Last-frame occupancy from `track_id`s
+- Operator last-run panel shows track IDs and frame count
+
+## [0.5.0] — 2026-09-20
+
+RQ1 held-out split.
+
+### Added
+
+- Frozen splits in `configs/eval/splits.yaml` (dev S01–S10, held-out S11–S20)
+- `make eval-rq1` writes [eval/rq1-ablation.md](eval/rq1-ablation.md) and [eval/rq1-heldout.md](eval/rq1-heldout.md)
+
+### Observed (not a paper result)
+
+- Held-out: rules/Jev/LLM 10/10 action and conflict agreement with gold; Jev/LLM called on S13 and S14 only; 0 Jev calls on hard hits
+- Keep/drop Jev: **insufficient on accuracy** (all three match gold). Cost is call counts on S13/S14. No F1.
+
+## [0.4.0] — 2026-09-20
+
+Stage 2 v2: person detector and VLM-on-crops.
+
+### Added
+
+- Ultralytics YOLO person boxes (`detector` / `detector_vlm`); fail-safe empty people
+- `PERCEPTION_MODE=vlm_full|detector|detector_vlm` (I01–I04 still use fixtures)
+- 0–3 figure stills + `make eval-stage2` → [eval/stage2-detector.md](eval/stage2-detector.md) (counts, not F1)
+
+## [0.3.0] — 2026-09-20
+
+Stage 2 v1: stills into the Stage 1 graph.
+
+### Added
+
+- `configs/cameras.yaml` camera-to-zone table (calibration wins over VLM `zone_guess`)
+- Synthetic stills in `data/stills/` and image scenarios I01–I04
+- Perception agent: forced JSON, one repair retry, fail-safe empty people
+- Supervisor `ingest` routes fixture / VLM / mock; occupancy from `people`
+- Operator UI shows the still and perception JSON
+- [eval/stage2-inject.md](eval/stage2-inject.md)
 
 ## [0.2.0] — 2026-09-20
 

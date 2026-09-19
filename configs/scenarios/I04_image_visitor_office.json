@@ -1,0 +1,29 @@
+{
+  "id": "I04_image_visitor_office",
+  "title": "Still: visitor in OFFICE",
+  "time": "11:00",
+  "role": "visitor",
+  "camera_id": "cam_office",
+  "image_path": "data/stills/office_occupied.png",
+  "graph_patch": {},
+  "scene_text": "Caption only. Occupancy comes from perception JSON.",
+  "perception_fixture": {
+    "camera_id": "cam_office",
+    "timestamp": "11:00",
+    "people": [
+      {
+        "local_id": "p1",
+        "attributes": {"clothing": "visitor badge lanyard"},
+        "activity": "standing",
+        "zone_guess": "wrong_guess"
+      }
+    ],
+    "scene_summary": "One adult with a badge lanyard stands in an office interior.",
+    "confidence": 0.84,
+    "limitations": ["synthetic_still"]
+  },
+  "residual": [],
+  "expected_alert": "C3_access_policy",
+  "expected_action": "alert",
+  "notes": "Camera table maps cam_office to OFFICE. Visitor is not an allowed role."
+}

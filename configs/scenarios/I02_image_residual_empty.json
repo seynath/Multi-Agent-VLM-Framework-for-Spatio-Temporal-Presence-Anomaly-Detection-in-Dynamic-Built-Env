@@ -1,0 +1,22 @@
+{
+  "id": "I02_image_residual_empty",
+  "title": "Still: empty LAB_A plus residual",
+  "time": "21:10",
+  "role": "unknown",
+  "camera_id": "cam_lab_a",
+  "image_path": "data/stills/lab_a_empty.png",
+  "graph_patch": {},
+  "scene_text": "Caption only. Frame is empty; residual is mocked on the scenario.",
+  "perception_fixture": {
+    "camera_id": "cam_lab_a",
+    "timestamp": "21:10",
+    "people": [],
+    "scene_summary": "Laboratory interior. No people visible.",
+    "confidence": 0.8,
+    "limitations": ["synthetic_still", "empty_frame"]
+  },
+  "residual": [{"type": "vibration", "zone": "LAB_A", "healthy": true}],
+  "expected_alert": "C5_vision_residual_disagreement",
+  "expected_action": "needs_review",
+  "notes": "C5 is verification, not a hidden-intruder claim."
+}

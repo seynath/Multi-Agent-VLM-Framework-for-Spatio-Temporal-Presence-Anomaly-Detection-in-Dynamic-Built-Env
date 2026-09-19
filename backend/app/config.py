@@ -12,12 +12,15 @@ class Settings(BaseSettings):
     config_dir: Path = Path("/configs")
     openrouter_api_key: str = ""
     openrouter_model: str = "openai/gpt-4o-mini"
+    openrouter_vision_model: str = "openai/gpt-4o-mini"
     typesafe_api_key: str = ""
     jev_confidence_floor: float = 0.6
     jev_alert_confidence_high_stakes: float = 0.85
     langchain_tracing_v2: str = "false"
     langchain_api_key: str = ""
     langchain_project: str = "presence-anomaly"
+    perception_mode: str = "vlm_full"
+    yolo_weights: str = "yolov8n.pt"
 
 
 settings = Settings()

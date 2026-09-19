@@ -12,3 +12,6 @@ dist/
 frontend/node_modules/
 frontend/dist/
 backend/.venv/
+yolov8*.pt
+yolo11*.pt
+backend/runs/

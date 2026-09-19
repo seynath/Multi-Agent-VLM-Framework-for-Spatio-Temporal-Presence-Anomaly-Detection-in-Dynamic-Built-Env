@@ -1,0 +1,29 @@
+{
+  "id": "I01_image_after_hours_lab",
+  "title": "Still: after-hours LAB_A occupancy",
+  "time": "21:20",
+  "role": "staff_lab",
+  "camera_id": "cam_lab_a",
+  "image_path": "data/stills/lab_a_occupied.png",
+  "graph_patch": {},
+  "scene_text": "Caption only. Occupancy comes from perception JSON, not this string.",
+  "perception_fixture": {
+    "camera_id": "cam_lab_a",
+    "timestamp": "21:20",
+    "people": [
+      {
+        "local_id": "p1",
+        "attributes": {"clothing": "lab coat"},
+        "activity": "standing",
+        "zone_guess": "wrong_guess"
+      }
+    ],
+    "scene_summary": "One adult in a lab coat stands in a laboratory interior.",
+    "confidence": 0.86,
+    "limitations": ["synthetic_still"]
+  },
+  "residual": [],
+  "expected_alert": "C2_schedule_presence",
+  "expected_action": "alert",
+  "notes": "VLM JSON injected; camera table maps cam_lab_a to LAB_A. Calibration overwrites zone_guess."
+}

@@ -25,6 +25,32 @@ import { cn } from "@/lib/utils";
 
 type View = "scenarios" | "graph" | "alerts" | "trace";
 
+function mediaUrl(imagePath?: string, clipDir?: string) {
+  if (imagePath?.includes("/clips/")) {
+    const parts = imagePath.split("/").filter(Boolean);
+    const name = parts.pop();
+    const clipId = parts.pop();
+    return name && clipId ? `/clips/${clipId}/${name}` : null;
+  }
+  if (clipDir) {
+    const clipId = clipDir.split("/").filter(Boolean).pop();
+    return clipId ? `/clips/${clipId}/f003.png` : null;
+  }
+  if (!imagePath) return null;
+  const name = imagePath.split("/").pop();
+  return name ? `/stills/${name}` : null;
+}
+
+function peopleCount(run: Run | null) {
+  const people = run?.world.perception?.people;
+  return Array.isArray(people) ? people.length : null;
+}
+
+function trackIdList(run: Run | null) {
+  const ids = run?.world.perception?.track_ids;
+  return Array.isArray(ids) ? ids.map(String) : [];
+}
+
 function actionVariant(action: string | null | undefined) {
   if (action === "alert") return "alert" as const;
   if (action === "needs_review") return "review" as const;
@@ -96,7 +122,7 @@ export default function App() {
       <Sidebar>
         <SidebarHeader>
           <div className="font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground">
-            Stage 1
+            Stage 3
           </div>
           <div className="mt-1 text-sm font-semibold">Presence operator</div>
           <div className="mt-2 flex items-center gap-2 text-[11px] font-mono text-muted-foreground">
@@ -127,6 +153,11 @@ export default function App() {
           <div className="border-t p-3 text-[11px] font-mono text-muted-foreground">
             Last run {run.scenario.id}
             <div className="mt-1 text-foreground">{run.decision?.conflict_type || run.decision?.action}</div>
+            {trackIdList(run).length || run.world.perception?.frame_count != null ? (
+              <div className="mt-1">
+                tracks {trackIdList(run).join(", ") || "—"} · {String(run.world.perception?.frame_count ?? "—")} frames
+              </div>
+            ) : null}
           </div>
         )}
       </Sidebar>
@@ -136,7 +167,7 @@ export default function App() {
           <div>
             <h1 className="text-base font-semibold capitalize">{view.replace("_", " ")}</h1>
             <p className="text-xs text-muted-foreground">
-              Rules first. Jev only on unknown / C5. OpenRouter notes are optional.
+              Rules first. Clips → tracks → policy. Jev only on unknown / C5.
             </p>
           </div>
           {run?.decision && (
@@ -176,9 +207,18 @@ export default function App() {
             <DialogTitle className="font-mono">{detail?.id}</DialogTitle>
             <DialogDescription>{detail?.title}</DialogDescription>
           </DialogHeader>
+          {mediaUrl(detail?.image_path, detail?.clip_dir) && (
+            <img
+              src={mediaUrl(detail?.image_path, detail?.clip_dir) || ""}
+              alt={detail?.id}
+              className="max-h-56 w-full rounded-md border object-contain bg-secondary"
+            />
+          )}
           <p className="text-sm">{detail?.scene_text}</p>
           <div className="font-mono text-xs text-muted-foreground">
-            {detail?.time} · {detail?.role} · expected {detail?.expected_alert || "none"} / {detail?.expected_action}
+            {detail?.time} · {detail?.role}
+            {detail?.camera_id ? ` · ${detail.camera_id}` : ""} · expected {detail?.expected_alert || "none"} /{" "}
+            {detail?.expected_action}
           </div>
         </DialogContent>
       </Dialog>
@@ -204,7 +244,7 @@ function ScenariosView({
       <Card>
         <CardHeader>
           <CardTitle>Scenario pack</CardTitle>
-          <CardDescription>Appendix A plus extras. Run writes an episode, decision, optional alert, and node trace.</CardDescription>
+          <CardDescription>Appendix A, stills I01–I04, clips T01–T03. Run writes an episode, decision, optional alert, and node trace.</CardDescription>
         </CardHeader>
         <CardContent>
           <Table>
@@ -229,6 +269,7 @@ function ScenariosView({
                       </button>
                       <div className="text-[11px] text-muted-foreground">
                         {s.time} · {s.role}
+                        {s.clip_dir ? " · clip" : s.image_path ? " · still" : ""}
                       </div>
                     </TableCell>
                     <TableCell>
@@ -268,8 +309,29 @@ function ScenariosView({
               Expected {lastRun.decision.expected_alert || "none"} vs actual {lastRun.decision.conflict_type || "none"}
             </CardDescription>
           </CardHeader>
-          <CardContent className="space-y-2 text-sm">
+          <CardContent className="space-y-3 text-sm">
+            {mediaUrl(lastRun.scenario.image_path, lastRun.scenario.clip_dir) && (
+              <img
+                src={mediaUrl(lastRun.scenario.image_path, lastRun.scenario.clip_dir) || ""}
+                alt={lastRun.scenario.id}
+                className="max-h-48 w-full rounded-md border object-contain bg-secondary"
+              />
+            )}
             <p>{lastRun.decision.explanation}</p>
+            {lastRun.world.perception && (
+              <div className="rounded-md border bg-secondary/40 p-3 font-mono text-[11px] text-muted-foreground">
+                <div>
+                  people {peopleCount(lastRun) ?? "—"} · boxes {String(lastRun.world.perception.box_count ?? "—")} · frames{" "}
+                  {String(lastRun.world.perception.frame_count ?? "—")} · tracks {trackIdList(lastRun).join(", ") || "—"}{" "}
+                  · mode {String(lastRun.world.perception.perception_mode || "—")} · camera{" "}
+                  {String(lastRun.world.perception.camera_id || "—")}
+                </div>
+                <div className="mt-1 text-foreground">{String(lastRun.world.perception.scene_summary || "")}</div>
+                <div className="mt-1">
+                  limitations {Array.isArray(lastRun.world.perception.limitations) ? lastRun.world.perception.limitations.join(", ") : "none"}
+                </div>
+              </div>
+            )}
             <div className="font-mono text-[11px] text-muted-foreground">
               evidence {(lastRun.decision.evidence || []).map((e) => e.id).join(", ") || "none"} · citation{" "}
               {String(lastRun.decision.citation?.label || "n/a")}

@@ -1,6 +1,6 @@
-# Stage 1 operator stack
+# Presence-conflict operator
 
-Mocked scenes, versioned zone graph, deterministic policy, Jev on ambiguous cases only, OpenRouter explanations, operator UI. No live cameras, no MinIO.
+Mocked scenes, stills, and 4-frame clips into a versioned zone graph. Deterministic policy first; Jev kept on ambiguous cases (gating/cost, not held-out accuracy). OpenRouter explanations. Operator UI. No live cameras, no MinIO, no face recognition.
 
 Postgres 18 runs in Docker. The API and operator UI run on the host.
 
@@ -12,7 +12,10 @@ Postgres 18 runs in Docker. The API and operator UI run on the host.
 | [docs/changelog.md](docs/changelog.md) | What we built (shipped) |
 | [docs/status.md](docs/status.md) | What we are doing now |
 | [docs/roadmap.md](docs/roadmap.md) | What we still have to build |
-| [docs/eval/rq1-ablation.md](docs/eval/rq1-ablation.md) | RQ1 development-pack actions/call counts (not F1) |
+| [docs/eval/rq1-ablation.md](docs/eval/rq1-ablation.md) | RQ1 **development** (S01–S10) actions/call counts (not F1) |
+| [docs/eval/rq1-heldout.md](docs/eval/rq1-heldout.md) | RQ1 **held-out** (S11–S20) actions/call counts (not F1) |
+| [docs/eval/stage2-inject.md](docs/eval/stage2-inject.md) | How stills/fixtures inject into the Stage 1 graph |
+| [docs/eval/stage2-detector.md](docs/eval/stage2-detector.md) | YOLO vs VLM person counts on synthetic stills (not F1) |
 | [docs/presence-anomaly-implementation-plan.md](docs/presence-anomaly-implementation-plan.md) | Technical design and stage exit criteria |
 
 ## Run
@@ -38,7 +41,7 @@ make frontend   # terminal 2
 
 `make help` lists all targets. `make down` stops Postgres and keeps data.
 
-Open the operator console, run S01–S05, confirm expected labels, inspect the graph, dismiss an alert, and open the trace (Jev is skipped on hard policy hits).
+Open the operator console, run S01–S05 (mock), I01–I04 (stills), and T01–T03 (clips). Confirm expected labels, inspect last-run track IDs and frame count, dismiss an alert, and open the trace (Jev is skipped on hard policy hits). Residual JSON is still mocked.
 
 ## Keys
 
@@ -47,7 +50,10 @@ See `.env.example`. Do not commit secrets. Keep keys in `.env` only.
 | Variable | Required | Role |
 |---|---|---|
 | `DATABASE_URL` | set by Makefile to localhost | Postgres 18 |
-| `OPENROUTER_API_KEY` | no | LLM operator notes |
+| `OPENROUTER_API_KEY` | no | LLM operator notes and optional live still perception |
+| `OPENROUTER_VISION_MODEL` | no | Vision model for stills |
+| `PERCEPTION_MODE` | no | Live stills without a fixture: `vlm_full` (default), `detector`, `detector_vlm` |
+| `YOLO_WEIGHTS` | no | Ultralytics weights (default `yolov8n.pt`) |
 | `TYPESAFE_API_KEY` | no | Jev on unknown / C5 only |
 | `LANGCHAIN_TRACING_V2` / `LANGCHAIN_API_KEY` | no | LangSmith traces |
 
@@ -56,4 +62,5 @@ See `.env.example`. Do not commit secrets. Keep keys in `.env` only.
 ```bash
 make test
 make eval-rq1
+make eval-stage2
 ```

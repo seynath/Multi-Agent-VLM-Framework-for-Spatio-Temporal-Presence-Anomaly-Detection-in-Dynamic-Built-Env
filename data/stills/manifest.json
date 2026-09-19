@@ -1,0 +1,32 @@
+[
+  {
+    "file": "lab_a_empty.png",
+    "gold_count": 0,
+    "camera_id": "cam_lab_a",
+    "title": "LAB_A  cam_lab_a  EMPTY"
+  },
+  {
+    "file": "lab_a_occupied.png",
+    "gold_count": 1,
+    "camera_id": "cam_lab_a",
+    "title": "LAB_A  cam_lab_a"
+  },
+  {
+    "file": "office_occupied.png",
+    "gold_count": 1,
+    "camera_id": "cam_office",
+    "title": "OFFICE  cam_office"
+  },
+  {
+    "file": "lab_a_two.png",
+    "gold_count": 2,
+    "camera_id": "cam_lab_a",
+    "title": "LAB_A  cam_lab_a  TWO"
+  },
+  {
+    "file": "lab_a_three.png",
+    "gold_count": 3,
+    "camera_id": "cam_lab_a",
+    "title": "LAB_A  cam_lab_a  THREE"
+  }
+]

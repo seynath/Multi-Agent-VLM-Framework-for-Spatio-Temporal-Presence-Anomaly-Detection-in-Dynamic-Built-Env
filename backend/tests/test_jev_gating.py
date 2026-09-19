@@ -19,12 +19,19 @@ HARD_HITS = {
     "S18_after_hours_office",
     "S19_visitor_office",
     "S20_contractor_server_after_hours",
+    "I01_image_after_hours_lab",
+    "I03_image_authorized_lab",
+    "I04_image_visitor_office",
+    "T01_clip_after_hours_lab",
+    "T03_clip_authorized_with_residual",
 }
 
 JEV_ELIGIBLE = {
     "S04_residual_only",
     "S13_unknown_role_lab",
     "S14_residual_unhealthy_sensor",
+    "I02_image_residual_empty",
+    "T02_clip_empty_residual",
 }
 
 

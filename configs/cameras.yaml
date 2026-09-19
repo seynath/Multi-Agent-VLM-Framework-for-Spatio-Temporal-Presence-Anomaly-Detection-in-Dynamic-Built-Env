@@ -1,0 +1,10 @@
+# Manual camera-to-zone calibration. Perception zone_guess is overwritten from this table.
+cameras:
+  cam_lobby: {zone: LOBBY}
+  cam_cor_1: {zone: CORRIDOR_1}
+  cam_lab_a: {zone: LAB_A}
+  cam_lab_b: {zone: LAB_B}
+  cam_server: {zone: SERVER_ROOM}
+  cam_office: {zone: OFFICE}
+  cam_storage: {zone: STORAGE}
+  cam_stair: {zone: STAIRWELL}

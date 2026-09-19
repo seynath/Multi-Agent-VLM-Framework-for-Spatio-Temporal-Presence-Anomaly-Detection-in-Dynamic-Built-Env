@@ -1,0 +1,26 @@
+# Frozen RQ1 splits. Do not retune policy, Jev gating, or prompts on held_out.
+# I01–I04 are perception inject, not adjudicator ablation.
+
+dev:
+  - S01_after_hours_lab
+  - S02_cleared_room_residual
+  - S03_temporary_event_boundary
+  - S04_residual_only
+  - S05_negative_authorized
+  - S06_after_hours_lab_b
+  - S07_temporary_server_partition
+  - S08_contractor_server_room
+  - S09_access_denied_lab
+  - S10_negative_supervisor_after_hours
+
+held_out:
+  - S11_path_lab_a_to_lab_b
+  - S12_path_storage_to_office
+  - S13_unknown_role_lab
+  - S14_residual_unhealthy_sensor
+  - S15_cleared_lab_b
+  - S16_negative_visitor_lobby
+  - S17_negative_contractor_storage
+  - S18_after_hours_office
+  - S19_visitor_office
+  - S20_contractor_server_after_hours

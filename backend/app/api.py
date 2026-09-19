@@ -1,9 +1,11 @@
 from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Depends, HTTPException
+from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
 
 from app.agents.supervisor import run_tick
+from app.config import ROOT
 from app.db import get_db
 from app.logging import log
 from app.models import Alert, Decision, Episode, GraphVersion, Trace, WorldState
@@ -12,11 +14,39 @@ from app.schemas import AdjudicatorRequest, GraphPatch, ReviewRequest, RunReques
 from app.spatial.graph import apply_patch, from_snapshot, snapshot
 
 router = APIRouter()
+STILLS_DIR = ROOT / "data" / "stills"
+CLIPS_DIR = ROOT / "data" / "clips"
 
 
 @router.get("/health")
 def health():
     return {"status": "ok"}
+
+
+@router.get("/stills/{name}")
+def get_still(name: str):
+    if "/" in name or "\\" in name or name.startswith(".") or not name:
+        raise HTTPException(400, "invalid still name")
+    path = (STILLS_DIR / name).resolve()
+    if not str(path).startswith(str(STILLS_DIR.resolve())) or not path.is_file():
+        raise HTTPException(404, "still not found")
+    return FileResponse(path)
+
+
+@router.get("/clips/{clip_id}/{name}")
+def get_clip_frame(clip_id: str, name: str):
+    if "/" in clip_id or "\\" in clip_id or clip_id.startswith(".") or not clip_id:
+        raise HTTPException(400, "invalid clip id")
+    if "/" in name or "\\" in name or name.startswith(".") or not name:
+        raise HTTPException(400, "invalid frame name")
+    folder = (CLIPS_DIR / clip_id).resolve()
+    clips_root = CLIPS_DIR.resolve()
+    if not str(folder).startswith(str(clips_root)):
+        raise HTTPException(400, "invalid clip path")
+    path = (folder / name).resolve()
+    if not str(path).startswith(str(folder)) or not path.is_file():
+        raise HTTPException(404, "clip frame not found")
+    return FileResponse(path)
 
 
 @router.get("/scenarios")

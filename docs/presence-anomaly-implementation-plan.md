@@ -31,19 +31,27 @@ Do not start with Isaac Sim. The novel claims live in orchestration, spatial sta
 
 ---
 
+
+
 ## 2. Problem Framing for Implementation
+
+
 
 ### 2.1 Presence conflicts to detect
 
-| Code | Conflict type | Example |
-|---|---|---|
-| C1 | Role–zone conflict | Contractor in server room without escort |
-| C2 | Schedule–presence conflict | Staff in lab outside authorized hours |
-| C3 | Access-policy conflict | Badge not valid for current zone |
-| C4 | Residual presence | Person remains after zone marked cleared |
-| C5 | Hidden / vision-missed presence | Residual sensor fires; camera sees empty scene |
-| C6 | Dynamic-layout conflict | Person crosses a newly created temporary boundary |
-| C7 | Cross-zone path conflict | Movement path violates connectivity / one-way rules |
+
+| Code | Conflict type                   | Example                                             |
+| ---- | ------------------------------- | --------------------------------------------------- |
+| C1   | Role–zone conflict              | Contractor in server room without escort            |
+| C2   | Schedule–presence conflict      | Staff in lab outside authorized hours               |
+| C3   | Access-policy conflict          | Badge not valid for current zone                    |
+| C4   | Residual presence               | Person remains after zone marked cleared            |
+| C5   | Hidden / vision-missed presence | Residual sensor fires; camera sees empty scene      |
+| C6   | Dynamic-layout conflict         | Person crosses a newly created temporary boundary   |
+| C7   | Cross-zone path conflict        | Movement path violates connectivity / one-way rules |
+
+
+
 
 ### 2.2 What “normal” means
 
@@ -64,7 +72,11 @@ An anomaly is any durable contradiction between:
 
 ---
 
+
+
 ## 3. System Architecture
+
+
 
 ### 3.1 Layered design
 
@@ -93,6 +105,8 @@ An anomaly is any durable contradiction between:
 │  first, then real or simulated)                             │
 └─────────────────────────────────────────────────────────────┘
 ```
+
+
 
 ### 3.2 Shared world state (single source of truth)
 
@@ -130,20 +144,26 @@ Keep one structured state object. Agents read/write through a schema, not free-f
 }
 ```
 
+
+
 ### 3.3 Agent responsibilities
 
-| Agent | Input | Output | Notes |
-|---|---|---|---|
-| Perception | frame / clip / mock scene text | structured scene JSON | VLM + optional detector |
-| Tracking / Identity | detections over time | track IDs, zone transitions | do **not** rely on VLM alone for ID |
-| Spatial | layout edits, clearance events | updated graph + occupancy | NetworkX / JSON graph |
-| Policy / Schedule | time, roles, access rules | expected presence set | deterministic first |
-| Residual Sensing | vibration / acoustic / access logs | residual evidence events | mocked in Stage 1–2 |
-| Anomaly Reasoning | world state + evidence | conflict list or `unknown` | **deterministic rules first**; never call a model on a hard hit |
-| Jev (System One) | filtered JSON state | `next_action` Choice, Nouls, severity Score, confidence | only if policy is `unknown`, exception text exists, or C5 disagreement |
-| Explanation | conflict + evidence | operator-facing text | generative LLM; cite evidence IDs |
-| Citation check | explanation + evidence snippets | supported / unsupported / review | second Jev call; cannot change the decision |
-| Supervisor | rule output + Jev answers | next action / alert / no-alert / review | LangGraph; **confidence-gated** |
+
+| Agent               | Input                              | Output                                                  | Notes                                                                  |
+| ------------------- | ---------------------------------- | ------------------------------------------------------- | ---------------------------------------------------------------------- |
+| Perception          | frame / clip / mock scene text     | structured scene JSON                                   | VLM + optional detector                                                |
+| Tracking / Identity | detections over time               | track IDs, zone transitions                             | do **not** rely on VLM alone for ID                                    |
+| Spatial             | layout edits, clearance events     | updated graph + occupancy                               | NetworkX / JSON graph                                                  |
+| Policy / Schedule   | time, roles, access rules          | expected presence set                                   | deterministic first                                                    |
+| Residual Sensing    | vibration / acoustic / access logs | residual evidence events                                | mocked in Stage 1–2                                                    |
+| Anomaly Reasoning   | world state + evidence             | conflict list or `unknown`                              | **deterministic rules first**; never call a model on a hard hit        |
+| Jev (System One)    | filtered JSON state                | `next_action` Choice, Nouls, severity Score, confidence | only if policy is `unknown`, exception text exists, or C5 disagreement |
+| Explanation         | conflict + evidence                | operator-facing text                                    | generative LLM; cite evidence IDs                                      |
+| Citation check      | explanation + evidence snippets    | supported / unsupported / review                        | second Jev call; cannot change the decision                            |
+| Supervisor          | rule output + Jev answers          | next action / alert / no-alert / review                 | LangGraph; **confidence-gated**                                        |
+
+
+
 
 ### 3.4 Decision rule (high level)
 
@@ -240,25 +260,33 @@ Citation check (second request, after the LLM writes the note): Choice `supporte
 
 ---
 
+
+
 ## 4. Technology Stack
+
+
 
 ### 4.1 Recommended stack (aligned with existing skills)
 
-| Layer | Choice | Why |
-|---|---|---|
-| Agent orchestration | **LangGraph** (supervisor + specialized nodes) | explicit state, loops, tool calls, inspectable |
-| System One adjudicator | **Jev** via `typesafe-sdk` (`jev-latest`) | typed Choice/Noul/Score + calibrated confidence; cheap parallel questions; **not** a VLM |
-| LLM / VLM | **Gemini 2.x Flash** or **GPT-4o** for cloud; **Qwen2.5-VL / Qwen2-VL** via Ollama for local | perception JSON + explanation text only |
-| Local inference | Ollama + OpenAI-compatible API | cost control, offline tests |
-| Person/face detection | YOLOv8/YOLOv11 or YOLO-Face + ByteTrack / BoT-SORT | VLMs are weak at boxes and re-ID |
-| Spatial graph | NetworkX + JSON schema; optional Neo4j later | simple, dynamic, queryable |
-| State store | Postgres or SQLite + JSONB; Redis for live occupancy | durable + fast live layer |
-| Workflow glue | Python services; optional n8n for ops alerts | already familiar |
-| API | FastAPI | cameras, sensors, operator queries |
-| Frontend | simple React / Streamlit dashboard first | show graph, tracks, explanations |
-| Simulation Stage 3 | scripted JSON scenarios + public video clips | cheap, repeatable |
-| Simulation Stage 5 | NVIDIA Isaac Sim 6.x / Omniverse | photoreal multi-cam later |
-| Eval / logging | LangSmith or local traces + structured logs | needed for papers |
+
+| Layer                  | Choice                                                                                       | Why                                                                                      |
+| ---------------------- | -------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| Agent orchestration    | **LangGraph** (supervisor + specialized nodes)                                               | explicit state, loops, tool calls, inspectable                                           |
+| System One adjudicator | **Jev** via `typesafe-sdk` (`jev-latest`)                                                    | typed Choice/Noul/Score + calibrated confidence; cheap parallel questions; **not** a VLM |
+| LLM / VLM              | **Gemini 2.x Flash** or **GPT-4o** for cloud; **Qwen2.5-VL / Qwen2-VL** via Ollama for local | perception JSON + explanation text only                                                  |
+| Local inference        | Ollama + OpenAI-compatible API                                                               | cost control, offline tests                                                              |
+| Person/face detection  | YOLOv8/YOLOv11 or YOLO-Face + ByteTrack / BoT-SORT                                           | VLMs are weak at boxes and re-ID                                                         |
+| Spatial graph          | NetworkX + JSON schema; optional Neo4j later                                                 | simple, dynamic, queryable                                                               |
+| State store            | Postgres or SQLite + JSONB; Redis for live occupancy                                         | durable + fast live layer                                                                |
+| Workflow glue          | Python services; optional n8n for ops alerts                                                 | already familiar                                                                         |
+| API                    | FastAPI                                                                                      | cameras, sensors, operator queries                                                       |
+| Frontend               | simple React / Streamlit dashboard first                                                     | show graph, tracks, explanations                                                         |
+| Simulation Stage 3     | scripted JSON scenarios + public video clips                                                 | cheap, repeatable                                                                        |
+| Simulation Stage 5     | NVIDIA Isaac Sim 6.x / Omniverse                                                             | photoreal multi-cam later                                                                |
+| Eval / logging         | LangSmith or local traces + structured logs                                                  | needed for papers                                                                        |
+
+
+
 
 ### 4.2 What not to use first
 
@@ -269,6 +297,8 @@ Citation check (second request, after the LLM writes the note): Choice `supporte
 - Production access-control integration before ethics / data policy is written
 - Jev as a camera model, people counter, timestamp comparator, or explanation writer
 - Calling Jev on every tick when the policy monitor already returned a hard hit
+
+
 
 ### 4.3 VLM vs Jev vs classical CV
 
@@ -286,7 +316,11 @@ Use this split:
 
 ---
 
+
+
 ## 5. Data Contracts
+
+
 
 ### 5.1 Perception Agent output schema
 
@@ -313,6 +347,8 @@ Use this split:
 }
 ```
 
+
+
 ### 5.2 Anomaly record schema
 
 ```json
@@ -335,7 +371,11 @@ All agents must emit valid JSON. Invalid JSON is a hard failure and is retried o
 
 ---
 
+
+
 ## 6. Dynamic Spatial Model
+
+
 
 ### 6.1 Graph design
 
@@ -343,6 +383,8 @@ All agents must emit valid JSON. Invalid JSON is a hard failure and is retried o
 - **Edge** = legal transition (door, open connection, one-way, timed lock)
 - Node attributes: `name`, `type`, `access_roles`, `clearance_status`, `temporary`, `capacity`, `sensors[]`, `cameras[]`
 - Edge attributes: `requires_badge`, `open_window`, `blocked`, `created_at`, `expires_at`
+
+
 
 ### 6.2 Dynamic updates to support RQ2
 
@@ -369,7 +411,11 @@ Do not set occupancy from VLM prose alone.
 
 ---
 
+
+
 ## 7. Implementation Stages
+
+
 
 ### Stage 0 — Foundations (3–5 days)
 
@@ -394,6 +440,8 @@ Exit criteria:
 Deliverable: `stage0_skeleton` running locally.
 
 ---
+
+
 
 ### Stage 1 — Text-only multi-agent reasoning (1–2 weeks)
 
@@ -439,6 +487,8 @@ This is the most important scientific prototype. If this fails, Isaac Sim will n
 
 ---
 
+
+
 ### Stage 2 — VLM perception on images (1–2 weeks)
 
 **Goal:** replace mock scene text with structured VLM output.
@@ -479,6 +529,8 @@ Deliverable: `stage2_vlm_perception`.
 
 ---
 
+
+
 ### Stage 3 — Tracking, identity hypotheses, residual fusion (2–3 weeks)
 
 **Goal:** move from single frames to presence over time.
@@ -511,6 +563,8 @@ Deliverable: `stage3_tracking_fusion`.
 
 ---
 
+
+
 ### Stage 4 — Dynamic layouts + explainable operator loop (2 weeks)
 
 **Goal:** satisfy RQ2 and RQ4 in a usable demo.
@@ -537,6 +591,8 @@ Deliverable: `stage4_demo` suitable for a supervisor meeting or paper figure.
 
 ---
 
+
+
 ### Stage 5 — Higher-fidelity simulation (optional, 3–6 weeks)
 
 **Goal:** visual realism and controlled multi-camera data. Use only after Stages 1–4 work.
@@ -546,6 +602,8 @@ Deliverable: `stage4_demo` suitable for a supervisor meeting or paper figure.
 - Public video anomaly datasets + injected presence labels
 - Screen-recorded Unity / Godot indoor walkthroughs
 - Multi-view image sequences with known zone maps
+
+
 
 #### 5B. NVIDIA Isaac Sim / Omniverse
 
@@ -584,6 +642,8 @@ Deliverable: `stage5_sim_adapter` + 1 reproducible scene.
 
 ---
 
+
+
 ### Stage 6 — Controlled real-world pilot (ethics-gated)
 
 **Goal:** evidence for RQ5, not a product launch.
@@ -611,21 +671,29 @@ Exit criteria:
 
 ---
 
+
+
 ## 8. Evaluation Plan
+
+
 
 ### 8.1 Metrics that match the proposal
 
 Do not report only classic video-anomaly AUC.
 
-| Question | Metric |
-|---|---|
-| Detection of presence conflicts | Precision / recall / F1 per conflict type C1–C7 |
-| Residual vs vision-only | ΔF1 when residual stream is added |
-| Dynamic layout robustness | F1 before vs after graph edit |
-| Explanation quality | human 1–5 rubric: correctness, evidence use, actionability |
-| Adjudicator cost | Jev vs LLM vs rules-only F1, latency, call count |
-| Latency | time from frame to alert |
-| Stability | JSON validity rate, track ID switches, Jev fail-safe rate |
+
+| Question                        | Metric                                                     |
+| ------------------------------- | ---------------------------------------------------------- |
+| Detection of presence conflicts | Precision / recall / F1 per conflict type C1–C7            |
+| Residual vs vision-only         | ΔF1 when residual stream is added                          |
+| Dynamic layout robustness       | F1 before vs after graph edit                              |
+| Explanation quality             | human 1–5 rubric: correctness, evidence use, actionability |
+| Adjudicator cost                | Jev vs LLM vs rules-only F1, latency, call count           |
+| Latency                         | time from frame to alert                                   |
+| Stability                       | JSON validity rate, track ID switches, Jev fail-safe rate  |
+
+
+
 
 ### 8.2 Scenario suites
 
@@ -665,6 +733,8 @@ Score 1–5 on:
 Use a second LLM-as-judge only after a human calibration set of 20 explanations. Record Jev citation-check labels as an auxiliary score, not as a replacement for the human rubric.
 
 ---
+
+
 
 ## 9. Repository and Module Layout
 
@@ -717,6 +787,8 @@ presence-anomaly/
 
 ---
 
+
+
 ## 10. Prompt and Safety Rules for Agents
 
 - Perception never outputs real names unless an approved ID source already attached that name.
@@ -731,17 +803,21 @@ presence-anomaly/
 
 ---
 
+
+
 ## 11. Suggested Timeline (full path)
 
-| Week | Focus | Stage |
-|---|---|---|
-| 1 | Repo, schemas, graph, stub supervisor | 0 |
-| 2–3 | Scripted conflicts, policy engine, explanations | 1 |
-| 4–5 | VLM JSON perception, detector optional | 2 |
-| 6–8 | Tracking + residual fusion | 3 |
-| 9–10 | Dynamic zones + operator demo | 4 |
-| 11–14 | Isaac Sim or cheaper simulated multi-cam (optional) | 5 |
-| later | Ethics-approved limited capture | 6 |
+
+| Week  | Focus                                               | Stage |
+| ----- | --------------------------------------------------- | ----- |
+| 1     | Repo, schemas, graph, stub supervisor               | 0     |
+| 2–3   | Scripted conflicts, policy engine, explanations     | 1     |
+| 4–5   | VLM JSON perception, detector optional              | 2     |
+| 6–8   | Tracking + residual fusion                          | 3     |
+| 9–10  | Dynamic zones + operator demo                       | 4     |
+| 11–14 | Isaac Sim or cheaper simulated multi-cam (optional) | 5     |
+| later | Ethics-approved limited capture                     | 6     |
+
 
 A defensible research prototype exists at the end of **Week 10** even if Isaac Sim is never used.
 
@@ -751,23 +827,29 @@ Minimum publishable software claim:
 
 ---
 
+
+
 ## 12. Risks and Mitigations
 
-| Risk | Impact | Mitigation |
-|---|---|---|
-| VLM JSON drift | pipeline breaks | Pydantic validation + repair node |
-| Jev API outage / low confidence | missed or delayed alerts | fail to `needs_review`; never silent-clear |
-| Jev date/count errors | wrong after-hours or occupancy | compute clocks and counts in code; send booleans only |
-| Jev used as VLM | no images supported | keep detector + VLM for perception |
-| VLM identity hallucination | ethics / false alerts | track IDs only; no name output; Jev `invents_identity` Noul |
-| Face recognition temptation | legal / ethics | out of scope unless separately approved |
-| Isaac Sim hardware / time sink | delays core claims | keep it Stage 5 optional |
-| Residual sensors unavailable | RQ3 blocked | mock first; treat fusion as first-class even with synthetic events |
-| Crowded scenes | tracks collapse | start with 0–3 people scenes |
-| Dynamic graph bugs | false layout conflicts | versioned snapshots + unit tests |
-| Explanation fluff | weak RQ4 | force evidence IDs into the prompt |
+
+| Risk                            | Impact                         | Mitigation                                                         |
+| ------------------------------- | ------------------------------ | ------------------------------------------------------------------ |
+| VLM JSON drift                  | pipeline breaks                | Pydantic validation + repair node                                  |
+| Jev API outage / low confidence | missed or delayed alerts       | fail to `needs_review`; never silent-clear                         |
+| Jev date/count errors           | wrong after-hours or occupancy | compute clocks and counts in code; send booleans only              |
+| Jev used as VLM                 | no images supported            | keep detector + VLM for perception                                 |
+| VLM identity hallucination      | ethics / false alerts          | track IDs only; no name output; Jev `invents_identity` Noul        |
+| Face recognition temptation     | legal / ethics                 | out of scope unless separately approved                            |
+| Isaac Sim hardware / time sink  | delays core claims             | keep it Stage 5 optional                                           |
+| Residual sensors unavailable    | RQ3 blocked                    | mock first; treat fusion as first-class even with synthetic events |
+| Crowded scenes                  | tracks collapse                | start with 0–3 people scenes                                       |
+| Dynamic graph bugs              | false layout conflicts         | versioned snapshots + unit tests                                   |
+| Explanation fluff               | weak RQ4                       | force evidence IDs into the prompt                                 |
+
 
 ---
+
+
 
 ## 13. Ethics, Privacy, and Scope Limits
 
@@ -786,7 +868,11 @@ Research framing should emphasize **operational safety and policy consistency**,
 
 ---
 
+
+
 ## 14. Deliverables
+
+
 
 ### Scientific
 
@@ -796,6 +882,8 @@ Research framing should emphasize **operational safety and policy consistency**,
 - Evaluation suite for presence conflicts (not generic VAD)
 - Explanation quality protocol
 
+
+
 ### Practical
 
 - Running Stage 4 demo
@@ -803,6 +891,8 @@ Research framing should emphasize **operational safety and policy consistency**,
 - Technical documentation and schemas
 - Optional Isaac Sim scene pack
 - Draft paper outline + figures from the demo
+
+
 
 ### Paper-ready figures to produce early
 
@@ -813,6 +903,8 @@ Research framing should emphasize **operational safety and policy consistency**,
 5. Failure cases (occlusion, authorized exception, sensor noise)
 
 ---
+
+
 
 ## 15. Immediate Next Actions
 
@@ -827,6 +919,8 @@ Do these in order this week:
 
 ---
 
+
+
 ## 16. One-Page Architecture Summary
 
 **Ingest** frames or mocks → **detect/track people** → **VLM structures the scene** → **spatial graph assigns zone** → **policy computes authorized presence in code** → **hard hit: emit decision** / **ambiguous: Jev next_action + Nouls** → **supervisor confidence-gates** → **LLM writes the operator note** → **Jev citation check**.
@@ -835,7 +929,11 @@ That is the system. Everything else is fidelity.
 
 ---
 
+
+
 ## Appendix A — Example Stage 1 Scenario Pack (starter)
+
+
 
 ### S01 After-hours lab
 
@@ -844,6 +942,8 @@ That is the system. Everything else is fidelity.
 - Scene: one person in lab coat inside LAB_A
 - Expected: C2 schedule–presence conflict
 
+
+
 ### S02 Cleared room residual
 
 - Time: 20:50
@@ -851,11 +951,15 @@ That is the system. Everything else is fidelity.
 - Scene: person behind bench
 - Expected: C4 residual presence
 
+
+
 ### S03 Temporary event boundary
 
 - Graph patch: add zone `EVENT_HOLD` blocking CORRIDOR_1 → LOBBY
 - Scene: person walks that path after the patch
 - Expected: C6 dynamic-layout conflict
+
+
 
 ### S04 Residual only
 
@@ -864,6 +968,8 @@ That is the system. Everything else is fidelity.
 - Status: cleared
 - Expected: C5 hidden / vision-missed presence
 
+
+
 ### S05 Negative control
 
 - Time: 10:15
@@ -871,6 +977,8 @@ That is the system. Everything else is fidelity.
 - Expected: no alert
 
 ---
+
+
 
 ## Appendix B — Isaac Sim Decision Gate
 
@@ -885,6 +993,8 @@ Start Isaac Sim only if all are true:
 If any item is false, stay on scripted + image + short-clip evaluation.
 
 ---
+
+
 
 ## Appendix C — Definition of Done for a First Prototype
 
