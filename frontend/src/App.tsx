@@ -1,0 +1,460 @@
+import { useEffect, useMemo, useState } from "react";
+import {
+  Activity,
+  Bell,
+  GitBranch,
+  Play,
+  Radio,
+} from "lucide-react";
+
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Sidebar, SidebarHeader, SidebarItem, SidebarNav } from "@/components/ui/sidebar";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { api, type Alert, type GraphResponse, type Run, type Scenario } from "@/lib/api";
+import { cn } from "@/lib/utils";
+
+type View = "scenarios" | "graph" | "alerts" | "trace";
+
+function actionVariant(action: string | null | undefined) {
+  if (action === "alert") return "alert" as const;
+  if (action === "needs_review") return "review" as const;
+  if (action === "no_alert") return "ok" as const;
+  return "default" as const;
+}
+
+export default function App() {
+  const [view, setView] = useState<View>("scenarios");
+  const [scenarios, setScenarios] = useState<Scenario[]>([]);
+  const [graph, setGraph] = useState<GraphResponse | null>(null);
+  const [alerts, setAlerts] = useState<Alert[]>([]);
+  const [run, setRun] = useState<Run | null>(null);
+  const [runningId, setRunningId] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [health, setHealth] = useState<string>("checking");
+  const [detail, setDetail] = useState<Scenario | null>(null);
+
+  async function refresh() {
+    const [s, g, a] = await Promise.all([api.scenarios(), api.graph(), api.alerts()]);
+    setScenarios(s);
+    setGraph(g);
+    setAlerts(a);
+  }
+
+  useEffect(() => {
+    api
+      .health()
+      .then(() => setHealth("ok"))
+      .catch(() => setHealth("down"));
+    (async () => {
+      try {
+        await refresh();
+        const runs = await api.runs();
+        if (runs[0]) setRun(await api.getRun(runs[0].id));
+      } catch (err) {
+        setError(err instanceof Error ? err.message : String(err));
+      }
+    })();
+  }, []);
+
+  async function runScenario(id: string) {
+    setError(null);
+    setRunningId(id);
+    try {
+      const result = await api.startRun(id, "jev");
+      setRun(result);
+      await refresh();
+      if (result.alerts.length) setView("alerts");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setRunningId(null);
+    }
+  }
+
+  async function review(id: string, decision: "accept" | "dismiss") {
+    await api.reviewAlert(id, decision);
+    const next = await api.alerts();
+    setAlerts(next);
+    if (run) setRun(await api.getRun(run.id));
+  }
+
+  const occupancyZone = run?.decision?.zone;
+  const graphSnap = run?.world.graph || graph?.snapshot;
+
+  return (
+    <div className="flex h-screen overflow-hidden">
+      <Sidebar>
+        <SidebarHeader>
+          <div className="font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground">
+            Stage 1
+          </div>
+          <div className="mt-1 text-sm font-semibold">Presence operator</div>
+          <div className="mt-2 flex items-center gap-2 text-[11px] font-mono text-muted-foreground">
+            <span className={cn("h-1.5 w-1.5 rounded-full", health === "ok" ? "bg-emerald-400" : "bg-destructive")} />
+            API {health}
+          </div>
+        </SidebarHeader>
+        <SidebarNav>
+          <SidebarItem active={view === "scenarios"} onClick={() => setView("scenarios")}>
+            <Play className="h-4 w-4" /> Scenarios
+          </SidebarItem>
+          <SidebarItem active={view === "graph"} onClick={() => setView("graph")}>
+            <GitBranch className="h-4 w-4" /> Live graph
+          </SidebarItem>
+          <SidebarItem active={view === "alerts"} onClick={() => setView("alerts")}>
+            <Bell className="h-4 w-4" /> Alerts
+            {alerts.filter((a) => a.review === "pending").length > 0 && (
+              <Badge variant="alert" className="ml-auto">
+                {alerts.filter((a) => a.review === "pending").length}
+              </Badge>
+            )}
+          </SidebarItem>
+          <SidebarItem active={view === "trace"} onClick={() => setView("trace")}>
+            <Activity className="h-4 w-4" /> Trace
+          </SidebarItem>
+        </SidebarNav>
+        {run && (
+          <div className="border-t p-3 text-[11px] font-mono text-muted-foreground">
+            Last run {run.scenario.id}
+            <div className="mt-1 text-foreground">{run.decision?.conflict_type || run.decision?.action}</div>
+          </div>
+        )}
+      </Sidebar>
+
+      <main className="flex min-w-0 flex-1 flex-col">
+        <header className="flex items-center justify-between border-b px-5 py-3">
+          <div>
+            <h1 className="text-base font-semibold capitalize">{view.replace("_", " ")}</h1>
+            <p className="text-xs text-muted-foreground">
+              Rules first. Jev only on unknown / C5. OpenRouter notes are optional.
+            </p>
+          </div>
+          {run?.decision && (
+            <div className="flex items-center gap-2">
+              <Badge variant={actionVariant(run.decision.action)}>{run.decision.action}</Badge>
+              <Badge variant={run.decision.jev_called ? "review" : "skip"}>
+                Jev {run.decision.jev_called ? "called" : "skipped"}
+              </Badge>
+              <Badge variant={run.decision.match ? "ok" : "outline"}>
+                {run.decision.match ? "matches expected" : "differs from expected"}
+              </Badge>
+            </div>
+          )}
+        </header>
+
+        {error && <div className="border-b border-destructive/40 bg-destructive/10 px-5 py-2 text-sm">{error}</div>}
+
+        <div className="min-h-0 flex-1 overflow-auto p-5">
+          {view === "scenarios" && (
+            <ScenariosView
+              scenarios={scenarios}
+              runningId={runningId}
+              lastRun={run}
+              onRun={runScenario}
+              onDetail={setDetail}
+            />
+          )}
+          {view === "graph" && <GraphView graph={graph} snap={graphSnap} occupancyZone={occupancyZone} run={run} />}
+          {view === "alerts" && <AlertsView alerts={alerts} onReview={review} />}
+          {view === "trace" && <TraceView run={run} />}
+        </div>
+      </main>
+
+      <Dialog open={!!detail} onOpenChange={() => setDetail(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle className="font-mono">{detail?.id}</DialogTitle>
+            <DialogDescription>{detail?.title}</DialogDescription>
+          </DialogHeader>
+          <p className="text-sm">{detail?.scene_text}</p>
+          <div className="font-mono text-xs text-muted-foreground">
+            {detail?.time} · {detail?.role} · expected {detail?.expected_alert || "none"} / {detail?.expected_action}
+          </div>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}
+
+function ScenariosView({
+  scenarios,
+  runningId,
+  lastRun,
+  onRun,
+  onDetail,
+}: {
+  scenarios: Scenario[];
+  runningId: string | null;
+  lastRun: Run | null;
+  onRun: (id: string) => void;
+  onDetail: (s: Scenario) => void;
+}) {
+  return (
+    <div className="space-y-4">
+      <Card>
+        <CardHeader>
+          <CardTitle>Scenario pack</CardTitle>
+          <CardDescription>Appendix A plus extras. Run writes an episode, decision, optional alert, and node trace.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>ID</TableHead>
+                <TableHead>Title</TableHead>
+                <TableHead>Expected</TableHead>
+                <TableHead>Last actual</TableHead>
+                <TableHead />
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {scenarios.map((s) => {
+                const last = lastRun?.scenario.id === s.id ? lastRun : null;
+                return (
+                  <TableRow key={s.id}>
+                    <TableCell className="font-mono text-xs">{s.id}</TableCell>
+                    <TableCell>
+                      <button className="text-left hover:underline" onClick={() => onDetail(s)}>
+                        {s.title}
+                      </button>
+                      <div className="text-[11px] text-muted-foreground">
+                        {s.time} · {s.role}
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant={actionVariant(s.expected_action)}>{s.expected_alert || "none"}</Badge>
+                    </TableCell>
+                    <TableCell>
+                      {last?.decision ? (
+                        <div className="flex items-center gap-2">
+                          <Badge variant={actionVariant(last.decision.action)}>
+                            {last.decision.conflict_type || last.decision.action}
+                          </Badge>
+                          {last.decision.match ? <Badge variant="ok">match</Badge> : <Badge variant="alert">mismatch</Badge>}
+                        </div>
+                      ) : (
+                        <span className="text-muted-foreground">—</span>
+                      )}
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <Button size="sm" onClick={() => onRun(s.id)} disabled={runningId === s.id}>
+                        <Radio className="h-3.5 w-3.5" />
+                        {runningId === s.id ? "Running" : "Run"}
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
+            </TableBody>
+          </Table>
+        </CardContent>
+      </Card>
+
+      {lastRun?.decision && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Last decision</CardTitle>
+            <CardDescription>
+              Expected {lastRun.decision.expected_alert || "none"} vs actual {lastRun.decision.conflict_type || "none"}
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-2 text-sm">
+            <p>{lastRun.decision.explanation}</p>
+            <div className="font-mono text-[11px] text-muted-foreground">
+              evidence {(lastRun.decision.evidence || []).map((e) => e.id).join(", ") || "none"} · citation{" "}
+              {String(lastRun.decision.citation?.label || "n/a")}
+            </div>
+          </CardContent>
+        </Card>
+      )}
+    </div>
+  );
+}
+
+function GraphView({
+  graph,
+  snap,
+  occupancyZone,
+  run,
+}: {
+  graph: GraphResponse | null;
+  snap: GraphResponse["snapshot"] | undefined;
+  occupancyZone?: string | null;
+  run: Run | null;
+}) {
+  const nodes = snap?.nodes || {};
+  const edges = snap?.edges || [];
+  const blocked = useMemo(
+    () => new Set(edges.filter((e) => e.blocked).map((e) => `${e.from}->${e.to}`)),
+    [edges],
+  );
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center gap-3 text-xs text-muted-foreground">
+        <span className="font-mono">v{graph?.version ?? "—"}</span>
+        {run && <span>occupancy overlay from {run.scenario.id}</span>}
+      </div>
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {Object.entries(nodes).map(([id, node]) => {
+          const occupied = occupancyZone === id;
+          return (
+            <Card key={id} className={cn(occupied && "ring-1 ring-primary")}>
+              <CardHeader className="pb-2">
+                <CardTitle className="font-mono text-xs">{id}</CardTitle>
+                <CardDescription>
+                  {node.type}
+                  {node.temporary ? " · temporary" : ""}
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-2">
+                <div className="flex flex-wrap gap-1">
+                  <Badge variant={node.status === "cleared" ? "review" : "default"}>{node.status || "occupied"}</Badge>
+                  {occupied && <Badge variant="alert">occupancy</Badge>}
+                </div>
+                <div className="text-[11px] text-muted-foreground">
+                  {(node.access_roles || []).join(", ") || "no roles"}
+                </div>
+              </CardContent>
+            </Card>
+          );
+        })}
+      </div>
+      <Card>
+        <CardHeader>
+          <CardTitle>Edges</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>From</TableHead>
+                <TableHead>To</TableHead>
+                <TableHead>State</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {edges
+                .filter((e, i, all) => all.findIndex((x) => x.from === e.from && x.to === e.to) === i)
+                .map((e) => (
+                  <TableRow key={`${e.from}-${e.to}`}>
+                    <TableCell className="font-mono text-xs">{e.from}</TableCell>
+                    <TableCell className="font-mono text-xs">{e.to}</TableCell>
+                    <TableCell>
+                      {blocked.has(`${e.from}->${e.to}`) ? (
+                        <Badge variant="alert">closed</Badge>
+                      ) : (
+                        <Badge variant="ok">open</Badge>
+                      )}
+                    </TableCell>
+                  </TableRow>
+                ))}
+            </TableBody>
+          </Table>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
+function AlertsView({
+  alerts,
+  onReview,
+}: {
+  alerts: Alert[];
+  onReview: (id: string, review: "accept" | "dismiss") => void;
+}) {
+  if (!alerts.length) {
+    return <p className="text-sm text-muted-foreground">No alerts yet. Run a prohibited or C5 scenario.</p>;
+  }
+  return (
+    <Table>
+      <TableHeader>
+        <TableRow>
+          <TableHead>Type</TableHead>
+          <TableHead>Zone</TableHead>
+          <TableHead>Evidence</TableHead>
+          <TableHead>Explanation</TableHead>
+          <TableHead>Review</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {alerts.map((a) => (
+          <TableRow key={a.id}>
+            <TableCell>
+              <Badge variant={a.severity === "high" ? "alert" : "review"}>{a.type}</Badge>
+            </TableCell>
+            <TableCell className="font-mono text-xs">{a.zone}</TableCell>
+            <TableCell className="font-mono text-[11px]">
+              {(a.evidence || []).map((e) => e.id).join(", ") || "—"}
+            </TableCell>
+            <TableCell className="max-w-md text-xs">{a.explanation}</TableCell>
+            <TableCell>
+              {a.review === "pending" ? (
+                <div className="flex gap-2">
+                  <Button size="sm" variant="secondary" onClick={() => onReview(a.id, "accept")}>
+                    Accept
+                  </Button>
+                  <Button size="sm" variant="outline" onClick={() => onReview(a.id, "dismiss")}>
+                    Dismiss
+                  </Button>
+                </div>
+              ) : (
+                <Badge variant={a.review === "accept" ? "ok" : "skip"}>{a.review}</Badge>
+              )}
+            </TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
+  );
+}
+
+function TraceView({ run }: { run: Run | null }) {
+  if (!run) {
+    return <p className="text-sm text-muted-foreground">Run a scenario to see the LangGraph node timeline.</p>;
+  }
+  return (
+    <Tabs defaultValue="timeline">
+      <TabsList>
+        <TabsTrigger value="timeline">Node timeline</TabsTrigger>
+        <TabsTrigger value="json">Raw outputs</TabsTrigger>
+      </TabsList>
+      <TabsContent value="timeline">
+        <ol className="space-y-2">
+          {run.traces.map((t, i) => (
+            <li key={`${t.node}-${i}`} className="flex items-start gap-3 rounded-md border bg-card p-3">
+              <div className="w-6 font-mono text-xs text-muted-foreground">{i + 1}</div>
+              <div className="flex-1">
+                <div className="flex items-center gap-2">
+                  <span className="font-mono text-sm">{t.node}</span>
+                  <Badge variant={t.jev_called ? "review" : "skip"}>
+                    {t.node === "jev" ? (t.jev_called ? "Jev called" : "Jev skipped") : `${t.latency_ms} ms`}
+                  </Badge>
+                </div>
+                <pre className="mt-2 overflow-auto text-[11px] text-muted-foreground">
+                  {JSON.stringify(t.output, null, 2)}
+                </pre>
+              </div>
+            </li>
+          ))}
+        </ol>
+      </TabsContent>
+      <TabsContent value="json">
+        <pre className="overflow-auto rounded-md border bg-card p-4 text-[11px]">
+          {JSON.stringify(run, null, 2)}
+        </pre>
+      </TabsContent>
+    </Tabs>
+  );
+}

@@ -1,0 +1,75 @@
+SHELL := /bin/bash
+.DEFAULT_GOAL := help
+
+ROOT := $(abspath $(dir $(lastword $(MAKEFILE_LIST))))
+VENV := $(ROOT)/backend/.venv
+PY := $(VENV)/bin/python
+PIP := $(VENV)/bin/pip
+UVICORN := $(VENV)/bin/uvicorn
+PYTEST := $(VENV)/bin/pytest
+LOCAL_DATABASE_URL := postgresql+psycopg://presence:presence@127.0.0.1:55432/presence
+
+.PHONY: help install install-backend install-frontend db migrate backend frontend start down down-v test
+
+help:
+	@echo "Presence operator (local API/UI, Docker Postgres)"
+	@echo ""
+	@echo "  make install    Create backend venv, pip install, npm install"
+	@echo "  make start      Start Postgres, then API + UI (one terminal)"
+	@echo "  make db         Start Postgres 18 in Docker and wait until healthy"
+	@echo "  make migrate    Alembic upgrade + seed"
+	@echo "  make backend    Migrate, then uvicorn on :8000 with reload"
+	@echo "  make frontend   Vite operator UI on :5173"
+	@echo "  make down       Stop Postgres (keep data)"
+	@echo "  make down-v     Stop Postgres and delete the volume"
+	@echo "  make test       Run backend pytest"
+	@echo ""
+	@echo "UI  http://localhost:5173"
+	@echo "API http://localhost:8000/health"
+	@echo "DB  127.0.0.1:55432 (Docker Postgres; avoids a host Postgres on 5432/5433)"
+
+install: install-backend install-frontend
+
+install-backend: $(UVICORN)
+
+install-frontend: $(ROOT)/frontend/node_modules
+
+$(VENV)/bin/python:
+	python3 -m venv $(VENV)
+
+$(UVICORN): $(ROOT)/backend/requirements.txt | $(VENV)/bin/python
+	$(PIP) install -r $(ROOT)/backend/requirements.txt
+
+$(ROOT)/frontend/node_modules:
+	cd $(ROOT)/frontend && npm install
+
+db:
+	docker compose -f $(ROOT)/docker-compose.yml up -d --wait --remove-orphans postgres
+
+migrate: db install-backend
+	cd $(ROOT)/backend && \
+	set -a && [ -f $(ROOT)/.env ] && . $(ROOT)/.env; set +a && \
+	export DATABASE_URL="$(LOCAL_DATABASE_URL)" CONFIG_DIR="$(ROOT)/configs" && \
+	$(VENV)/bin/alembic upgrade head && \
+	$(PY) -m app.seed
+
+backend: migrate
+	cd $(ROOT)/backend && \
+	set -a && [ -f $(ROOT)/.env ] && . $(ROOT)/.env; set +a && \
+	export DATABASE_URL="$(LOCAL_DATABASE_URL)" CONFIG_DIR="$(ROOT)/configs" && \
+	$(UVICORN) app.main:app --reload --host 0.0.0.0 --port 8000
+
+frontend: install-frontend
+	cd $(ROOT)/frontend && npm run dev -- --host 0.0.0.0 --port 5173
+
+start: db
+	$(MAKE) -j2 backend frontend
+
+down:
+	docker compose -f $(ROOT)/docker-compose.yml down --remove-orphans
+
+down-v:
+	docker compose -f $(ROOT)/docker-compose.yml down --remove-orphans -v
+
+test: install-backend
+	cd $(ROOT)/backend && $(PYTEST) -q

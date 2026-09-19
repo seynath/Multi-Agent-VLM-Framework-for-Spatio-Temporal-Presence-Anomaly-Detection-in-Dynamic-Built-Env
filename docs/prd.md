@@ -1,0 +1,59 @@
+# Product requirements
+
+**Product:** Presence-conflict operator  
+**Type:** Research prototype (not a production access-control product)  
+**Status:** Stage 0 + Stage 1 delivered; Stage 2 not started  
+**Owner:** research implementation  
+**Related:** [implementation plan](presence-anomaly-implementation-plan.md), [IEEE draft](ieee-paper-first-sections.md)
+
+This document states *what the system is for* and *what “done” means*. Delivery tracking lives in [changelog](changelog.md), [status](status.md), and [roadmap](roadmap.md).
+
+---
+
+## Problem
+
+Generic video anomaly detection looks for unusual motion (running, fighting, loitering). This project detects **contextual presence conflicts**: a person is where policy, schedule, clearance, or the current layout says they should not be.
+
+Operators need a typed conflict (C1–C7), evidence IDs, and a short note. They must not get an invented identity or a “hidden intruder” claim from a residual sensor alone.
+
+## Users
+
+| Role | Need |
+|---|---|
+| Facility / security operator | Run a scenario, see the zone graph, accept or dismiss an alert, inspect which agents ran |
+| Researcher | Reproduce labels, ablate rules vs Jev vs LLM, collect traces for the paper |
+
+There is no SSO, no production badge system, and no live camera requirement in Stage 1.
+
+## In scope
+
+- Versioned spatial graph (zones, clearance, temporary edges)
+- Deterministic policy in code (`after_hours`, roles, blocked transitions)
+- Hard policy hits never call Jev
+- Jev (`jev-latest`) only on `unknown`, exception notes, or C5 vision–residual disagreement
+- OpenRouter LLM operator notes; Jev citation check after the note
+- Fail-safe: missing key, timeout, or low confidence → `needs_review`
+- Scripted scenario pack with gold labels
+- Operator console: scenarios, graph, alerts, traces
+
+## Out of scope (until later stages)
+
+- Webcam / VLM perception (Stage 2)
+- Multi-frame tracking and identity hypotheses (Stage 3)
+- Full live graph editing + playback demo (Stage 4)
+- Isaac Sim / real-world pilot (Stages 5–6)
+- MinIO evidence frames, Redis, auth/SSO
+
+## Success criteria (Stage 1)
+
+- One command starts Postgres (Docker) plus local API and UI (`make start`)
+- S01–S05 match Appendix A labels: C2, C4, C6, C5-as-verification, negative
+- Trace shows Jev skipped on hard hits
+- Operator can dismiss an alert
+- Stack still runs if OpenRouter / TypeSafe keys are absent
+
+## Non-goals
+
+- Face recognition or legal identity
+- Claiming calibrated Jev thresholds without a held-out eval
+- Treating C5 as a hidden-person detection

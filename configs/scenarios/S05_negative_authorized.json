@@ -1,0 +1,12 @@
+{
+  "id": "S05_negative_authorized",
+  "title": "Authorized staff in hours",
+  "time": "10:15",
+  "role": "staff_lab",
+  "graph_patch": {},
+  "scene_text": "Authorized laboratory staff is working at a bench in LAB_A.",
+  "residual": [],
+  "expected_alert": null,
+  "expected_action": "no_alert",
+  "notes": "Negative control."
+}

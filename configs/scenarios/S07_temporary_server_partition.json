@@ -1,0 +1,15 @@
+{
+  "id": "S07_temporary_server_partition",
+  "title": "Temporary partition blocks server door",
+  "time": "11:00",
+  "role": "supervisor",
+  "graph_patch": {
+    "close_edge": {"from": "CORRIDOR_1", "to": "SERVER_ROOM"}
+  },
+  "scene_text": "A supervisor walks from CORRIDOR_1 into SERVER_ROOM after the temporary partition is recorded.",
+  "residual": [],
+  "from_zone": "CORRIDOR_1",
+  "to_zone": "SERVER_ROOM",
+  "expected_alert": "C6_dynamic_layout",
+  "expected_action": "alert"
+}

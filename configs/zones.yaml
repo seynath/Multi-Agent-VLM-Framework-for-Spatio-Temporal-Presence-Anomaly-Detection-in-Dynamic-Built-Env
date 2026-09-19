@@ -1,0 +1,58 @@
+zones:
+  LOBBY:
+    type: public
+    access_roles: [visitor, staff_lab, supervisor, contractor]
+    neighbors: [CORRIDOR_1]
+    cameras: [cam_lobby]
+    sensors: []
+  CORRIDOR_1:
+    type: circulation
+    access_roles: [visitor, staff_lab, supervisor, contractor]
+    neighbors: [LOBBY, LAB_A, LAB_B, SERVER_ROOM, OFFICE, STORAGE, STAIRWELL]
+    cameras: [cam_cor_1]
+    sensors: [pir_cor_1]
+  LAB_A:
+    type: lab
+    access_roles: [staff_lab, supervisor]
+    neighbors: [CORRIDOR_1]
+    cameras: [cam_lab_a]
+    sensors: [vibration_lab_a]
+  LAB_B:
+    type: lab
+    access_roles: [staff_lab, supervisor]
+    neighbors: [CORRIDOR_1]
+    cameras: [cam_lab_b]
+    sensors: []
+  SERVER_ROOM:
+    type: restricted
+    access_roles: [supervisor]
+    neighbors: [CORRIDOR_1]
+    cameras: [cam_server]
+    sensors: []
+  OFFICE:
+    type: office
+    access_roles: [staff_lab, supervisor]
+    neighbors: [CORRIDOR_1]
+    cameras: [cam_office]
+    sensors: []
+  STORAGE:
+    type: storage
+    access_roles: [staff_lab, supervisor, contractor]
+    neighbors: [CORRIDOR_1]
+    cameras: [cam_storage]
+    sensors: []
+  STAIRWELL:
+    type: circulation
+    access_roles: [visitor, staff_lab, supervisor, contractor]
+    neighbors: [CORRIDOR_1]
+    cameras: [cam_stair]
+    sensors: []
+
+edges:
+  - {from: LOBBY, to: CORRIDOR_1, one_way: false}
+  - {from: CORRIDOR_1, to: LAB_A, one_way: false, requires_badge: true}
+  - {from: CORRIDOR_1, to: LAB_B, one_way: false, requires_badge: true}
+  - {from: CORRIDOR_1, to: SERVER_ROOM, one_way: false, requires_badge: true}
+  - {from: CORRIDOR_1, to: OFFICE, one_way: false}
+  - {from: CORRIDOR_1, to: STORAGE, one_way: false}
+  - {from: CORRIDOR_1, to: STAIRWELL, one_way: false}

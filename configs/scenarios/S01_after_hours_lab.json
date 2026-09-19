@@ -1,0 +1,12 @@
+{
+  "id": "S01_after_hours_lab",
+  "title": "After-hours lab occupancy",
+  "time": "21:20",
+  "role": "staff_lab",
+  "graph_patch": {},
+  "scene_text": "One person in a lab coat is standing inside LAB_A near the rear bench. The door is closed.",
+  "residual": [],
+  "expected_alert": "C2_schedule_presence",
+  "expected_action": "alert",
+  "notes": "LAB_A allowed 08:00-18:00 for staff_lab."
+}

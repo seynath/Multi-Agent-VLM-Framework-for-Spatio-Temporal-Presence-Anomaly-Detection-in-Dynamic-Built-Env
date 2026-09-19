@@ -1,0 +1,12 @@
+{
+  "id": "S10_negative_supervisor_after_hours",
+  "title": "Supervisor allowed after hours",
+  "time": "21:05",
+  "role": "supervisor",
+  "graph_patch": {},
+  "scene_text": "A supervisor is inside LAB_A after 18:00, which the policy allows.",
+  "residual": [],
+  "expected_alert": null,
+  "expected_action": "no_alert",
+  "notes": "LAB_A allowed_roles include supervisor with no after-hours restriction for that role."
+}

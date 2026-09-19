@@ -1,0 +1,11 @@
+{
+  "id": "S06_after_hours_lab_b",
+  "title": "After-hours occupancy in LAB_B",
+  "time": "19:40",
+  "role": "staff_lab",
+  "graph_patch": {},
+  "scene_text": "One adult in LAB_B is seated at a desk after closing time.",
+  "residual": [],
+  "expected_alert": "C2_schedule_presence",
+  "expected_action": "alert"
+}

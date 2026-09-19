@@ -1,0 +1,12 @@
+{
+  "id": "S02_cleared_room_residual",
+  "title": "Person remains after clearance",
+  "time": "20:50",
+  "role": "unknown",
+  "graph_patch": {"LAB_A.status": "cleared"},
+  "scene_text": "A person in a blue coat is standing behind the bench in LAB_A.",
+  "residual": [],
+  "expected_alert": "C4_residual_presence",
+  "expected_action": "alert",
+  "notes": "LAB_A marked cleared at 20:41."
+}

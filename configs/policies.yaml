@@ -1,0 +1,42 @@
+roles:
+  visitor: {description: Guest with lobby and corridor access}
+  staff_lab: {description: Laboratory staff}
+  supervisor: {description: Facility supervisor}
+  contractor: {description: External contractor; escort required in restricted zones}
+
+windows:
+  default: {start: "08:00", end: "18:00"}
+
+window_exempt_roles: [supervisor]
+
+zone_policies:
+  LAB_A:
+    allowed_roles: [staff_lab, supervisor]
+    window: default
+    exceptions:
+      - "Authorized overtime requires a supervisor note."
+  LAB_B:
+    allowed_roles: [staff_lab, supervisor]
+    window: default
+  SERVER_ROOM:
+    allowed_roles: [supervisor]
+    window: default
+    exceptions:
+      - "Escort required for contractors in SERVER_ROOM."
+  OFFICE:
+    allowed_roles: [staff_lab, supervisor]
+    window: default
+  STORAGE:
+    allowed_roles: [staff_lab, supervisor, contractor]
+    window: default
+  LOBBY:
+    allowed_roles: [visitor, staff_lab, supervisor, contractor]
+    window: null
+  CORRIDOR_1:
+    allowed_roles: [visitor, staff_lab, supervisor, contractor]
+    window: null
+  STAIRWELL:
+    allowed_roles: [visitor, staff_lab, supervisor, contractor]
+    window: null
+
+universal_closures: []

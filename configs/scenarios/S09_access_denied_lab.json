@@ -1,0 +1,11 @@
+{
+  "id": "S09_access_denied_lab",
+  "title": "Visitor inside LAB_A",
+  "time": "13:00",
+  "role": "visitor",
+  "graph_patch": {},
+  "scene_text": "A visitor badge holder is standing inside LAB_A during working hours.",
+  "residual": [],
+  "expected_alert": "C3_access_policy",
+  "expected_action": "alert"
+}

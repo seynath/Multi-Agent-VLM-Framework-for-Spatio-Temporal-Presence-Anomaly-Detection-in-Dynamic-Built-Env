@@ -1,0 +1,12 @@
+{
+  "id": "S04_residual_only",
+  "title": "Vision empty, residual vibration",
+  "time": "21:10",
+  "role": "unknown",
+  "graph_patch": {"LAB_A.status": "cleared"},
+  "scene_text": "LAB_A appears empty. No people are visible in the camera frame.",
+  "residual": [{"type": "vibration", "zone": "LAB_A", "healthy": true}],
+  "expected_alert": "C5_vision_residual_disagreement",
+  "expected_action": "needs_review",
+  "notes": "C5 is verification of possible occupancy, not a hidden-intruder claim."
+}

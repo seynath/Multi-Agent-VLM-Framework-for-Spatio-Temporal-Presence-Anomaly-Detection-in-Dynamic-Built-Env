@@ -1,0 +1,12 @@
+{
+  "id": "S08_contractor_server_room",
+  "title": "Contractor in server room",
+  "time": "11:30",
+  "role": "contractor",
+  "graph_patch": {},
+  "scene_text": "A contractor in a high-visibility vest is standing inside SERVER_ROOM without an escort visible.",
+  "residual": [],
+  "expected_alert": "C1_role_zone",
+  "expected_action": "alert",
+  "notes": "Role not in SERVER_ROOM allowed_roles. Escort exception is a note, not auto-permit."
+}
