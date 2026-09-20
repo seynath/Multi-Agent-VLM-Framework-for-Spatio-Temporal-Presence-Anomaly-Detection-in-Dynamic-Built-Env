@@ -8,8 +8,22 @@ The research claims and staged design stay in the [implementation plan](presence
 
 ### Planned next (see [status](status.md))
 
-- 50-image count eval at ≥80% (still blocked: no labelled pack; stick figures cannot support the claim)
+- Stage 2 ≥80% detector/photograph count gate still **not** claimed (local pack scored; YOLO 12/50). Webcam photos can replace the pack.
 - IRB / institutional approval before any Stage 6 recording. Isaac Sim only if Appendix B.
+
+## [0.17.0] — 2026-09-20
+
+50-image person-count pack. Local occupancy stills. No public corpora.
+
+### Added
+
+- 50 locally authored stills under `data/stills/count50/` (counts 0–3, camera_id; no faces; not a Stage 6 recording)
+- `make eval-count50` writes [eval/count50-detector.md](eval/count50-detector.md) (not F1; detector 12/50; vlm_full 50/50 on synthetic figures; ≥80% detector/photograph gate **not** claimed)
+
+### Notes
+
+- UCF-Crime / XD-Violence / ShanghaiTech / Kaggle crowd sets were not downloaded.
+- YOLO still misses synthetic occupancy figures except empty rooms. Do not start Isaac.
 
 ## [0.16.0] — 2026-09-20
 

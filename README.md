@@ -24,6 +24,7 @@ Postgres 18 runs in Docker. The API and operator UI run on the host.
 | [docs/eval/baseline3-single-agent.md](docs/eval/baseline3-single-agent.md) | Baseline 3 one LLM with graph/residual/policy (not F1) |
 | [docs/eval/vad-perception-stress.md](docs/eval/vad-perception-stress.md) | Public VAD construct gap on U01–U03 + S01/S09 (not F1, corpora not downloaded) |
 | [docs/ethics.md](docs/ethics.md) | Stage 6 ethics pack: consent, deletion, dual-use (no capture, not IRB approval) |
+| [docs/eval/count50-detector.md](docs/eval/count50-detector.md) | 50-still person counts vs YOLO/VLM (not F1; ≥80% only if earned) |
 | [docs/presence-anomaly-implementation-plan.md](docs/presence-anomaly-implementation-plan.md) | Technical design and stage exit criteria |
 
 ## Run
@@ -77,4 +78,5 @@ make eval-rq5
 make eval-baseline2
 make eval-baseline3
 make eval-vad-stress
+make eval-count50
 ```

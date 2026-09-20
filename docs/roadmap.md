@@ -37,7 +37,7 @@ Staged delivery copied from the [implementation plan](presence-anomaly-implement
 - [x] Optional person detector, then VLM on crops
 - [x] Larger still pack / person-count check (not F1) — [eval/stage2-detector.md](eval/stage2-detector.md)
 - [x] Webcam (optional; local still preview only)
-- [ ] 50-image count eval at ≥80% — not claimed from synthetic stick figures
+- [ ] 50-image count eval at ≥80% — pack scored ([eval/count50-detector.md](eval/count50-detector.md)); vlm_full 50/50 on synthetic figures; detector 12/50; **not** claimed for photographs
 
 See [eval/stage2-inject.md](eval/stage2-inject.md) and [eval/stage2-detector.md](eval/stage2-detector.md).
 

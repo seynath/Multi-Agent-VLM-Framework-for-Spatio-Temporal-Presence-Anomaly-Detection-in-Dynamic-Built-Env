@@ -9,7 +9,7 @@ UVICORN := $(VENV)/bin/uvicorn
 PYTEST := $(VENV)/bin/pytest
 LOCAL_DATABASE_URL := postgresql+psycopg://presence:presence@127.0.0.1:55432/presence
 
-.PHONY: help install install-backend install-frontend db migrate backend frontend start down down-v test eval-rq1 eval-stage2 eval-rubric eval-stage5 eval-rq5 eval-baseline2 eval-baseline3 eval-vad-stress clips sequences
+.PHONY: help install install-backend install-frontend db migrate backend frontend start down down-v test eval-rq1 eval-stage2 eval-rubric eval-stage5 eval-rq5 eval-baseline2 eval-baseline3 eval-vad-stress eval-count50 clips sequences stills-count50
 
 help:
 	@echo "Presence operator (local API/UI, Docker Postgres)"
@@ -31,7 +31,10 @@ help:
 	@echo "  make eval-baseline2 Write docs/eval/baseline2-detector-rules.md (detector+rules, no VLM, no F1)"
 	@echo "  make eval-baseline3 Write docs/eval/baseline3-single-agent.md (one LLM with tools, no F1)"
 	@echo "  make eval-vad-stress Write docs/eval/vad-perception-stress.md (construct gap, no F1, no corpus download)"
+	@echo "  make eval-count50 Write docs/eval/count50-detector.md (50-still counts, no F1; ≥80% only if earned)"
 	@echo "  make clips      Write 4-frame synthetic clips under data/clips/"
+	@echo "  make sequences  Write 8-frame multi-camera sequences under data/sequences/"
+	@echo "  make stills-count50 Write 50 local occupancy stills under data/stills/count50/"
 	@echo "  make sequences  Write 8-frame multi-camera sequences under data/sequences/"
 	@echo ""
 	@echo "UI  http://localhost:5173"
@@ -132,8 +135,17 @@ eval-vad-stress: install-backend
 	export DATABASE_URL="$(LOCAL_DATABASE_URL)" CONFIG_DIR="$(ROOT)/configs" && \
 	$(PY) -m app.eval_vad_stress
 
+eval-count50: install-backend
+	cd $(ROOT)/backend && \
+	set -a && [ -f $(ROOT)/.env ] && . $(ROOT)/.env; set +a && \
+	export DATABASE_URL="$(LOCAL_DATABASE_URL)" CONFIG_DIR="$(ROOT)/configs" && \
+	$(PY) -m app.eval_count50
+
 clips: install-backend
 	$(PY) $(ROOT)/backend/scripts/make_clips.py
 
 sequences: install-backend
 	$(PY) $(ROOT)/backend/scripts/make_sequences.py
+
+stills-count50: install-backend
+	$(PY) $(ROOT)/backend/scripts/make_count50.py

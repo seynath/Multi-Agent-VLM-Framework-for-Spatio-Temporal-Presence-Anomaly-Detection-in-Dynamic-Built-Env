@@ -1,0 +1,302 @@
+[
+  {
+    "file": "c50_00_cam_lab_a_n0.png",
+    "gold_count": 0,
+    "camera_id": "cam_lab_a",
+    "source": "local_synthetic"
+  },
+  {
+    "file": "c50_01_cam_lab_b_n0.png",
+    "gold_count": 0,
+    "camera_id": "cam_lab_b",
+    "source": "local_synthetic"
+  },
+  {
+    "file": "c50_02_cam_office_n0.png",
+    "gold_count": 0,
+    "camera_id": "cam_office",
+    "source": "local_synthetic"
+  },
+  {
+    "file": "c50_03_cam_lobby_n0.png",
+    "gold_count": 0,
+    "camera_id": "cam_lobby",
+    "source": "local_synthetic"
+  },
+  {
+    "file": "c50_04_cam_cor_1_n0.png",
+    "gold_count": 0,
+    "camera_id": "cam_cor_1",
+    "source": "local_synthetic"
+  },
+  {
+    "file": "c50_05_cam_server_n0.png",
+    "gold_count": 0,
+    "camera_id": "cam_server",
+    "source": "local_synthetic"
+  },
+  {
+    "file": "c50_06_cam_storage_n0.png",
+    "gold_count": 0,
+    "camera_id": "cam_storage",
+    "source": "local_synthetic"
+  },
+  {
+    "file": "c50_07_cam_stair_n0.png",
+    "gold_count": 0,
+    "camera_id": "cam_stair",
+    "source": "local_synthetic"
+  },
+  {
+    "file": "c50_08_cam_lab_a_n0.png",
+    "gold_count": 0,
+    "camera_id": "cam_lab_a",
+    "source": "local_synthetic"
+  },
+  {
+    "file": "c50_09_cam_lab_b_n0.png",
+    "gold_count": 0,
+    "camera_id": "cam_lab_b",
+    "source": "local_synthetic"
+  },
+  {
+    "file": "c50_10_cam_office_n0.png",
+    "gold_count": 0,
+    "camera_id": "cam_office",
+    "source": "local_synthetic"
+  },
+  {
+    "file": "c50_11_cam_lobby_n0.png",
+    "gold_count": 0,
+    "camera_id": "cam_lobby",
+    "source": "local_synthetic"
+  },
+  {
+    "file": "c50_12_cam_cor_1_n1.png",
+    "gold_count": 1,
+    "camera_id": "cam_cor_1",
+    "source": "local_synthetic"
+  },
+  {
+    "file": "c50_13_cam_server_n1.png",
+    "gold_count": 1,
+    "camera_id": "cam_server",
+    "source": "local_synthetic"
+  },
+  {
+    "file": "c50_14_cam_storage_n1.png",
+    "gold_count": 1,
+    "camera_id": "cam_storage",
+    "source": "local_synthetic"
+  },
+  {
+    "file": "c50_15_cam_stair_n1.png",
+    "gold_count": 1,
+    "camera_id": "cam_stair",
+    "source": "local_synthetic"
+  },
+  {
+    "file": "c50_16_cam_lab_a_n1.png",
+    "gold_count": 1,
+    "camera_id": "cam_lab_a",
+    "source": "local_synthetic"
+  },
+  {
+    "file": "c50_17_cam_lab_b_n1.png",
+    "gold_count": 1,
+    "camera_id": "cam_lab_b",
+    "source": "local_synthetic"
+  },
+  {
+    "file": "c50_18_cam_office_n1.png",
+    "gold_count": 1,
+    "camera_id": "cam_office",
+    "source": "local_synthetic"
+  },
+  {
+    "file": "c50_19_cam_lobby_n1.png",
+    "gold_count": 1,
+    "camera_id": "cam_lobby",
+    "source": "local_synthetic"
+  },
+  {
+    "file": "c50_20_cam_cor_1_n1.png",
+    "gold_count": 1,
+    "camera_id": "cam_cor_1",
+    "source": "local_synthetic"
+  },
+  {
+    "file": "c50_21_cam_server_n1.png",
+    "gold_count": 1,
+    "camera_id": "cam_server",
+    "source": "local_synthetic"
+  },
+  {
+    "file": "c50_22_cam_storage_n1.png",
+    "gold_count": 1,
+    "camera_id": "cam_storage",
+    "source": "local_synthetic"
+  },
+  {
+    "file": "c50_23_cam_stair_n1.png",
+    "gold_count": 1,
+    "camera_id": "cam_stair",
+    "source": "local_synthetic"
+  },
+  {
+    "file": "c50_24_cam_lab_a_n1.png",
+    "gold_count": 1,
+    "camera_id": "cam_lab_a",
+    "source": "local_synthetic"
+  },
+  {
+    "file": "c50_25_cam_lab_b_n2.png",
+    "gold_count": 2,
+    "camera_id": "cam_lab_b",
+    "source": "local_synthetic"
+  },
+  {
+    "file": "c50_26_cam_office_n2.png",
+    "gold_count": 2,
+    "camera_id": "cam_office",
+    "source": "local_synthetic"
+  },
+  {
+    "file": "c50_27_cam_lobby_n2.png",
+    "gold_count": 2,
+    "camera_id": "cam_lobby",
+    "source": "local_synthetic"
+  },
+  {
+    "file": "c50_28_cam_cor_1_n2.png",
+    "gold_count": 2,
+    "camera_id": "cam_cor_1",
+    "source": "local_synthetic"
+  },
+  {
+    "file": "c50_29_cam_server_n2.png",
+    "gold_count": 2,
+    "camera_id": "cam_server",
+    "source": "local_synthetic"
+  },
+  {
+    "file": "c50_30_cam_storage_n2.png",
+    "gold_count": 2,
+    "camera_id": "cam_storage",
+    "source": "local_synthetic"
+  },
+  {
+    "file": "c50_31_cam_stair_n2.png",
+    "gold_count": 2,
+    "camera_id": "cam_stair",
+    "source": "local_synthetic"
+  },
+  {
+    "file": "c50_32_cam_lab_a_n2.png",
+    "gold_count": 2,
+    "camera_id": "cam_lab_a",
+    "source": "local_synthetic"
+  },
+  {
+    "file": "c50_33_cam_lab_b_n2.png",
+    "gold_count": 2,
+    "camera_id": "cam_lab_b",
+    "source": "local_synthetic"
+  },
+  {
+    "file": "c50_34_cam_office_n2.png",
+    "gold_count": 2,
+    "camera_id": "cam_office",
+    "source": "local_synthetic"
+  },
+  {
+    "file": "c50_35_cam_lobby_n2.png",
+    "gold_count": 2,
+    "camera_id": "cam_lobby",
+    "source": "local_synthetic"
+  },
+  {
+    "file": "c50_36_cam_cor_1_n2.png",
+    "gold_count": 2,
+    "camera_id": "cam_cor_1",
+    "source": "local_synthetic"
+  },
+  {
+    "file": "c50_37_cam_server_n2.png",
+    "gold_count": 2,
+    "camera_id": "cam_server",
+    "source": "local_synthetic"
+  },
+  {
+    "file": "c50_38_cam_storage_n3.png",
+    "gold_count": 3,
+    "camera_id": "cam_storage",
+    "source": "local_synthetic"
+  },
+  {
+    "file": "c50_39_cam_stair_n3.png",
+    "gold_count": 3,
+    "camera_id": "cam_stair",
+    "source": "local_synthetic"
+  },
+  {
+    "file": "c50_40_cam_lab_a_n3.png",
+    "gold_count": 3,
+    "camera_id": "cam_lab_a",
+    "source": "local_synthetic"
+  },
+  {
+    "file": "c50_41_cam_lab_b_n3.png",
+    "gold_count": 3,
+    "camera_id": "cam_lab_b",
+    "source": "local_synthetic"
+  },
+  {
+    "file": "c50_42_cam_office_n3.png",
+    "gold_count": 3,
+    "camera_id": "cam_office",
+    "source": "local_synthetic"
+  },
+  {
+    "file": "c50_43_cam_lobby_n3.png",
+    "gold_count": 3,
+    "camera_id": "cam_lobby",
+    "source": "local_synthetic"
+  },
+  {
+    "file": "c50_44_cam_cor_1_n3.png",
+    "gold_count": 3,
+    "camera_id": "cam_cor_1",
+    "source": "local_synthetic"
+  },
+  {
+    "file": "c50_45_cam_server_n3.png",
+    "gold_count": 3,
+    "camera_id": "cam_server",
+    "source": "local_synthetic"
+  },
+  {
+    "file": "c50_46_cam_storage_n3.png",
+    "gold_count": 3,
+    "camera_id": "cam_storage",
+    "source": "local_synthetic"
+  },
+  {
+    "file": "c50_47_cam_stair_n3.png",
+    "gold_count": 3,
+    "camera_id": "cam_stair",
+    "source": "local_synthetic"
+  },
+  {
+    "file": "c50_48_cam_lab_a_n3.png",
+    "gold_count": 3,
+    "camera_id": "cam_lab_a",
+    "source": "local_synthetic"
+  },
+  {
+    "file": "c50_49_cam_lab_b_n3.png",
+    "gold_count": 3,
+    "camera_id": "cam_lab_b",
+    "source": "local_synthetic"
+  }
+]

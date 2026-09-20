@@ -3,7 +3,7 @@
 Living snapshot. Update the date whenever the “Now” column changes.
 
 **As of:** 2026-09-20  
-**Current stage:** Stage 5A v1 + Baselines 1–3 + VAD perception stress + ethics pack + local webcam preview  
+**Current stage:** Stage 5A v1 + Baselines 1–3 + VAD perception stress + ethics pack + 50-still count pack  
 **How to run:** `make start` → UI http://localhost:5173 · API http://localhost:8000/health
 
 | Lane | Meaning |
@@ -28,10 +28,11 @@ Living snapshot. Update the date whenever the “Now” column changes.
 - Baseline 3: single LLM with graph/residual/policy YAML — [eval/baseline3-single-agent.md](eval/baseline3-single-agent.md) (not F1; not RQ1 retune)
 - Public VAD perception stress: unusual-but-permitted U01–U03 vs ordinary-but-prohibited S01/S09 — [eval/vad-perception-stress.md](eval/vad-perception-stress.md) (not F1; not AUC; corpora not downloaded)
 - Stage 6 ethics pack — [ethics.md](ethics.md) (consent + deletion; no capture; not IRB approval)
+- 50-still person-count pack — [eval/count50-detector.md](eval/count50-detector.md) (not F1; vlm_full 50/50 synthetic; detector 12/50; ≥80% photograph gate not claimed)
 
 ## Now
 
-- 50-image count pack still blocked (no labelled stills; stick figures cannot support ≥80%). IRB / institutional approval before any Stage 6 recording. Do not start Isaac.
+- Stage 2 ≥80% detector/photograph count gate is **not** claimed. Consented webcam stills can replace `data/stills/count50/`. IRB / institutional approval before any Stage 6 recording. Do not start Isaac.
 
 ## Later
 
