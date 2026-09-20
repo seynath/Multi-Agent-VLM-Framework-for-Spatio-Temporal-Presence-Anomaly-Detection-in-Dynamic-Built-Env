@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Activity,
   Bell,
+  Camera,
   GitBranch,
   Play,
   Radio,
@@ -20,10 +21,10 @@ import {
 import { Sidebar, SidebarHeader, SidebarItem, SidebarNav } from "@/components/ui/sidebar";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { api, type Alert, type GraphPatch, type GraphResponse, type GraphVersionMeta, type Rubric, type Run, type Scenario } from "@/lib/api";
+import { api, type Alert, type Camera as CameraRow, type GraphPatch, type GraphResponse, type GraphVersionMeta, type Rubric, type Run, type Scenario, type WebcamPreview } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
-type View = "scenarios" | "graph" | "alerts" | "trace";
+type View = "scenarios" | "graph" | "alerts" | "trace" | "webcam";
 
 function mediaUrl(imagePath?: string, clipDir?: string) {
   if (imagePath?.includes("/sequences/")) {
@@ -208,6 +209,9 @@ export default function App() {
           <SidebarItem active={view === "trace"} onClick={() => setView("trace")}>
             <Activity className="h-4 w-4" /> Trace
           </SidebarItem>
+          <SidebarItem active={view === "webcam"} onClick={() => setView("webcam")}>
+            <Camera className="h-4 w-4" /> Webcam
+          </SidebarItem>
         </SidebarNav>
         {run && (
           <div className="border-t p-3 text-[11px] font-mono text-muted-foreground">
@@ -279,6 +283,7 @@ export default function App() {
           )}
           {view === "alerts" && <AlertsView alerts={alerts} onReview={review} />}
           {view === "trace" && <TraceView run={run} />}
+          {view === "webcam" && <WebcamView />}
         </div>
       </main>
 
@@ -820,5 +825,188 @@ function TraceView({ run }: { run: Run | null }) {
         </pre>
       </TabsContent>
     </Tabs>
+  );
+}
+
+function webcamErrorMessage(err: unknown) {
+  const name = err instanceof DOMException ? err.name : "";
+  if (name === "NotAllowedError" || name === "PermissionDeniedError") {
+    return "Camera permission denied. Grant access and try Start preview again.";
+  }
+  if (name === "NotFoundError" || name === "DevicesNotFoundError") {
+    return "No camera device found.";
+  }
+  return err instanceof Error ? err.message : String(err);
+}
+
+function WebcamView() {
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+  const [cameras, setCameras] = useState<CameraRow[]>([]);
+  const [cameraId, setCameraId] = useState("");
+  const [streaming, setStreaming] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [perceiving, setPerceiving] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+  const [frame, setFrame] = useState<string | null>(null);
+  const [preview, setPreview] = useState<WebcamPreview | null>(null);
+
+  useEffect(() => {
+    api
+      .cameras()
+      .then((list) => {
+        setCameras(list);
+        setCameraId((current) => current || list[0]?.id || "");
+      })
+      .catch((err) => setMessage(err instanceof Error ? err.message : String(err)));
+    return () => {
+      streamRef.current?.getTracks().forEach((track) => track.stop());
+      streamRef.current = null;
+    };
+  }, []);
+
+  async function startPreview() {
+    setMessage(null);
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+      streamRef.current = stream;
+      if (videoRef.current) {
+        videoRef.current.srcObject = stream;
+        await videoRef.current.play();
+      }
+      setStreaming(true);
+    } catch (err) {
+      setStreaming(false);
+      setMessage(webcamErrorMessage(err));
+    }
+  }
+
+  function stopPreview() {
+    streamRef.current?.getTracks().forEach((track) => track.stop());
+    streamRef.current = null;
+    if (videoRef.current) videoRef.current.srcObject = null;
+    setStreaming(false);
+  }
+
+  async function capture() {
+    const video = videoRef.current;
+    if (!video || !cameraId) {
+      setMessage("Start the preview and pick a camera_id before capturing.");
+      return;
+    }
+    const canvas = document.createElement("canvas");
+    canvas.width = video.videoWidth || 640;
+    canvas.height = video.videoHeight || 480;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) {
+      setMessage("Could not draw a still from the preview.");
+      return;
+    }
+    ctx.drawImage(video, 0, 0);
+    const dataUrl = canvas.toDataURL("image/jpeg", 0.85);
+    setFrame(dataUrl);
+    setBusy(true);
+    setPerceiving(true);
+    setMessage(null);
+    try {
+      const now = new Date();
+      const timestamp = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+      const result = await api.webcamPreview({
+        camera_id: cameraId,
+        image_base64: dataUrl,
+        timestamp,
+      });
+      setPreview(result);
+    } catch (err) {
+      setMessage(err instanceof Error ? err.message : String(err));
+    } finally {
+      setBusy(false);
+      setPerceiving(false);
+    }
+  }
+
+  async function deleteStill() {
+    setBusy(true);
+    setMessage(null);
+    try {
+      await api.webcamDelete();
+      setFrame(null);
+      setPreview(null);
+    } catch (err) {
+      setMessage(err instanceof Error ? err.message : String(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const selectedZone = cameras.find((cam) => cam.id === cameraId)?.zone;
+  const people = preview?.perception.people.length ?? null;
+  const limitations = preview?.perception.limitations ?? [];
+
+  return (
+    <div className="grid gap-4 lg:grid-cols-[1.2fr_0.8fr]">
+      <Card>
+        <CardHeader>
+          <CardTitle>Local capture</CardTitle>
+          <CardDescription>
+            Preview-only still. Overwrites webcam_last.jpg and runs perception. Does not start a Suite A run.
+            Delete still honors the deletion policy. No capture has started.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          <label className="flex items-center justify-between gap-2 text-sm">
+            <span>camera_id</span>
+            <select
+              className="h-8 min-w-40 rounded-md border bg-background px-2 font-mono text-xs"
+              value={cameraId}
+              onChange={(event) => setCameraId(event.target.value)}
+            >
+              {cameras.map((cam) => (
+                <option key={cam.id} value={cam.id}>
+                  {cam.id} · {cam.zone}
+                </option>
+              ))}
+            </select>
+          </label>
+          <div className="flex gap-2">
+            {streaming ? (
+              <Button type="button" variant="outline" onClick={stopPreview}>
+                Stop preview
+              </Button>
+            ) : (
+              <Button type="button" onClick={startPreview}>
+                Start preview
+              </Button>
+            )}
+            <Button type="button" onClick={capture} disabled={!streaming || busy || !cameraId}>
+              {perceiving ? "Perceiving…" : "Capture"}
+            </Button>
+            <Button type="button" variant="outline" onClick={deleteStill} disabled={busy}>
+              Delete still
+            </Button>
+          </div>
+          {message && <p className="text-sm text-destructive">{message}</p>}
+          <video ref={videoRef} className="w-full rounded-md border bg-secondary" muted playsInline />
+        </CardContent>
+      </Card>
+      <Card>
+        <CardHeader>
+          <CardTitle>Last still</CardTitle>
+          <CardDescription>People come from perception. Empty list is fail-safe, not an occupant.</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-3 text-sm">
+          {frame ? (
+            <img src={frame} alt="Last webcam still" className="max-h-48 w-full rounded-md border object-contain bg-secondary" />
+          ) : (
+            <p className="text-muted-foreground">No capture yet.</p>
+          )}
+          <div className="rounded-md border bg-secondary/40 p-3 font-mono text-[11px] text-muted-foreground">
+            <div>people {people ?? "—"} · zone {preview?.zone || selectedZone || "—"}</div>
+            <div className="mt-1 text-foreground">{preview?.perception.scene_summary || "No perception yet."}</div>
+            <div className="mt-1">limitations {limitations.length ? limitations.join(", ") : "none"}</div>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
   );
 }

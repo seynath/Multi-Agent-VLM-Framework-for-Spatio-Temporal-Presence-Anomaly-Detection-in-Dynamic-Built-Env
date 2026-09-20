@@ -3,7 +3,7 @@
 Living snapshot. Update the date whenever the “Now” column changes.
 
 **As of:** 2026-09-20  
-**Current stage:** Stage 5A v1 + Baseline 1 (generic VAD prompt)  
+**Current stage:** Stage 5A v1 + Baselines 1–3 + VAD perception stress + ethics pack + local webcam preview  
 **How to run:** `make start` → UI http://localhost:5173 · API http://localhost:8000/health
 
 | Lane | Meaning |
@@ -23,14 +23,15 @@ Living snapshot. Update the date whenever the “Now” column changes.
 - Stage 4 v2: human 1–5 explanation rubric (RQ4); Jev citation-check is auxiliary — [eval/rq4-rubric.md](eval/rq4-rubric.md)
 - Stage 5A v1: multi-camera sequences V01–V03 (C2 / C5 / C7) — [eval/stage5-sequences.md](eval/stage5-sequences.md)
 - Baseline 1: generic VAD prompt vs rules on frozen S01–S20 — [eval/rq5-vad-baseline.md](eval/rq5-vad-baseline.md) (not F1; not IEEE campus RQ5)
+- Local webcam still preview (`GET /cameras`, `POST /perception/webcam`, operator Webcam view). Preview only; no Suite A gold drift.
+- Baseline 2: detector/tracks occupancy + rules, no VLM — [eval/baseline2-detector-rules.md](eval/baseline2-detector-rules.md) (not F1; not 50-image ≥80%)
+- Baseline 3: single LLM with graph/residual/policy YAML — [eval/baseline3-single-agent.md](eval/baseline3-single-agent.md) (not F1; not RQ1 retune)
+- Public VAD perception stress: unusual-but-permitted U01–U03 vs ordinary-but-prohibited S01/S09 — [eval/vad-perception-stress.md](eval/vad-perception-stress.md) (not F1; not AUC; corpora not downloaded)
+- Stage 6 ethics pack — [ethics.md](ethics.md) (consent + deletion; no capture; not IRB approval)
 
 ## Now
 
-- Webcam / 50-image count eval (optional Stage 2 leftovers)
-
-## Next
-
-Ethics-gated Stage 6 pilot. Do not start Isaac Sim until Appendix B.
+- 50-image count pack still blocked (no labelled stills; stick figures cannot support ≥80%). IRB / institutional approval before any Stage 6 recording. Do not start Isaac.
 
 ## Later
 

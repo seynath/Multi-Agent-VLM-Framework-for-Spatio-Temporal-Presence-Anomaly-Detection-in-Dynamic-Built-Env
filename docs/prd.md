@@ -2,9 +2,9 @@
 
 **Product:** Presence-conflict operator  
 **Type:** Research prototype (not a production access-control product)  
-**Status:** Stage 0–5A v1 (Jev kept; live graph; human rubric; multi-camera sequences; Baseline 1 VAD table)  
+**Status:** Stage 0–5A v1 (Jev kept; live graph; human rubric; multi-camera sequences; Baselines 1–3; VAD perception stress; ethics pack; local webcam still preview)  
 **Owner:** research implementation  
-**Related:** [implementation plan](presence-anomaly-implementation-plan.md), [IEEE draft](ieee-paper-first-sections.md)
+**Related:** [implementation plan](presence-anomaly-implementation-plan.md), [IEEE draft](ieee-paper-first-sections.md), [ethics pack](ethics.md)
 
 This document states *what the system is for* and *what “done” means*. Delivery tracking lives in [changelog](changelog.md), [status](status.md), and [roadmap](roadmap.md).
 
@@ -34,11 +34,11 @@ There is no SSO, no production badge system, and no live camera requirement in S
 - OpenRouter LLM operator notes; Jev citation check after the note
 - Fail-safe: missing key, timeout, or low confidence → `needs_review`
 - Scripted scenario pack with gold labels
-- Operator console: scenarios, graph, alerts, traces
+- Operator console: scenarios, graph, alerts, traces, local webcam still preview
 
 ## Out of scope (until later stages)
 
-- Webcam / live cameras (later Stage 2+)
+- Public webcam streaming (local capture stills only)
 - Isaac Sim / real-world pilot (Stages 5–6)
 - MinIO evidence frames, Redis, auth/SSO
 
@@ -57,3 +57,4 @@ There is no SSO, no production badge system, and no live camera requirement in S
 - Face recognition or legal identity
 - Claiming calibrated Jev thresholds without a held-out eval
 - Treating C5 as a hidden-person detection
+- Stage 6 recordings before IRB / institutional approval

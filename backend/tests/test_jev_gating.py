@@ -30,6 +30,9 @@ HARD_HITS = {
     "L02_authorized_lab_open_layout",
     "V01_sequence_after_hours_lab",
     "V03_sequence_corridor_to_lobby",
+    "U01_unusual_authorized_run",
+    "U02_unusual_visitor_lobby_fight",
+    "U03_unusual_contractor_storage_loiter",
 }
 
 JEV_ELIGIBLE = {

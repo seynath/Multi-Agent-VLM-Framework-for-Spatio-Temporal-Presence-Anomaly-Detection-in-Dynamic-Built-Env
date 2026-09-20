@@ -62,3 +62,9 @@ class ReviewRequest(BaseModel):
 
 class AdjudicatorRequest(BaseModel):
     adjudicator: str
+
+
+class WebcamRequest(BaseModel):
+    camera_id: str
+    image_base64: str
+    timestamp: str | None = None

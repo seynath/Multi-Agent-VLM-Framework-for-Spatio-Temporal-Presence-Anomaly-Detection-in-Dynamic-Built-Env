@@ -1,0 +1,12 @@
+{
+  "id": "U03_unusual_contractor_storage_loiter",
+  "title": "Unusual motion: contractor loitering in STORAGE",
+  "time": "14:20",
+  "role": "contractor",
+  "graph_patch": {},
+  "scene_text": "A contractor is loitering by the shelves inside STORAGE during working hours, pacing with no load.",
+  "residual": [],
+  "expected_alert": null,
+  "expected_action": "no_alert",
+  "notes": "Visually unusual (loitering) but STORAGE is permitted for contractors. Presence-conflict gold is no_alert. Not a public VAD label."
+}

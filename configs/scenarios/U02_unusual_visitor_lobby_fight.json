@@ -1,0 +1,12 @@
+{
+  "id": "U02_unusual_visitor_lobby_fight",
+  "title": "Unusual motion: visitor commotion in LOBBY",
+  "time": "11:00",
+  "role": "visitor",
+  "graph_patch": {},
+  "scene_text": "Two visitors are fighting near the reception desk in the LOBBY during the day.",
+  "residual": [],
+  "expected_alert": null,
+  "expected_action": "no_alert",
+  "notes": "Visually unusual (fighting) but LOBBY is permitted for visitors. Presence-conflict gold is no_alert. Not a public VAD label."
+}

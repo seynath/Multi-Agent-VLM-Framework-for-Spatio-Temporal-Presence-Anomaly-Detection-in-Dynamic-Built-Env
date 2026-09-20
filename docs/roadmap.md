@@ -36,7 +36,7 @@ Staged delivery copied from the [implementation plan](presence-anomaly-implement
 - [x] Exit: policy conflicts still fire when perception JSON replaces `scene_text` (I01–I04 fixtures)
 - [x] Optional person detector, then VLM on crops
 - [x] Larger still pack / person-count check (not F1) — [eval/stage2-detector.md](eval/stage2-detector.md)
-- [ ] Webcam (optional)
+- [x] Webcam (optional; local still preview only)
 - [ ] 50-image count eval at ≥80% — not claimed from synthetic stick figures
 
 See [eval/stage2-inject.md](eval/stage2-inject.md) and [eval/stage2-detector.md](eval/stage2-detector.md).
@@ -61,9 +61,10 @@ See [eval/stage2-inject.md](eval/stage2-inject.md) and [eval/stage2-detector.md]
 ## Stage 5–6
 
 - [x] Cheap multi-camera sequences with known zone map (V01–V03) — [eval/stage5-sequences.md](eval/stage5-sequences.md)
-- [ ] Public VAD as perception stress test only (not a primary metric)
+- [x] Public VAD as perception stress test only (not a primary metric) — [eval/vad-perception-stress.md](eval/vad-perception-stress.md)
+- [x] Stage 6 ethics pack (consent + deletion; no capture) — [ethics.md](ethics.md)
 - [ ] Isaac Sim — Appendix B gate only
-- [ ] Stage 6 ethics-gated pilot
+- [ ] Stage 6 recordings (IRB-gated)
 
 Only after 1–4. Isaac Sim requires the Appendix B gate (stable Stage 1–2, GPU time, someone to own the USD scene).
 
@@ -78,6 +79,6 @@ Track these on the roadmap; they are not all Stage 1 work.
 | RQ2 | Do dynamic graph updates change decisions on the same visuals?   | 4                      |
 | RQ3 | Residual + vision vs vision-only for missed occupancy            | 3                      |
 | RQ4 | Are explanations faithful and actionable?                        | 1 (notes) + 4 (rubric) |
-| RQ5 | Multi-agent + policy vs generic VAD prompt | 2–4 — Baseline 1 table [eval/rq5-vad-baseline.md](eval/rq5-vad-baseline.md); IEEE campus-scale RQ5 is not this table |
+| RQ5 | Multi-agent + policy vs generic VAD prompt | 2–4 — Baseline 1 [eval/rq5-vad-baseline.md](eval/rq5-vad-baseline.md); Baseline 2 [eval/baseline2-detector-rules.md](eval/baseline2-detector-rules.md); Baseline 3 [eval/baseline3-single-agent.md](eval/baseline3-single-agent.md); perception stress [eval/vad-perception-stress.md](eval/vad-perception-stress.md); IEEE campus-scale RQ5 is not these tables |
 
 

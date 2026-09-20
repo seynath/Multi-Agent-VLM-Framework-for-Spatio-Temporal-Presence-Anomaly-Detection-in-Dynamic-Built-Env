@@ -1,6 +1,6 @@
 # Presence-conflict operator
 
-Mocked scenes, stills, 4-frame clips, and 8-frame multi-camera sequences into a versioned zone graph. Deterministic policy first; Jev kept on ambiguous cases (gating/cost, not held-out accuracy). OpenRouter explanations. Operator UI. No live cameras, no MinIO, no face recognition.
+Mocked scenes, stills, 4-frame clips, and 8-frame multi-camera sequences into a versioned zone graph. Deterministic policy first; Jev kept on ambiguous cases (gating/cost, not held-out accuracy). OpenRouter explanations. Operator UI. Local webcam still preview only (no public stream, no MinIO, no face recognition).
 
 Postgres 18 runs in Docker. The API and operator UI run on the host.
 
@@ -20,6 +20,10 @@ Postgres 18 runs in Docker. The API and operator UI run on the host.
 | [docs/eval/rq4-rubric.md](docs/eval/rq4-rubric.md) | RQ4 human 1–5 scores n/20 (citation auxiliary, not F1) |
 | [docs/eval/stage5-sequences.md](docs/eval/stage5-sequences.md) | Stage 5A multi-cam sequences C2/C5/C7 (not F1, not public VAD) |
 | [docs/eval/rq5-vad-baseline.md](docs/eval/rq5-vad-baseline.md) | Baseline 1 generic VAD prompt vs rules on S01–S20 (not F1) |
+| [docs/eval/baseline2-detector-rules.md](docs/eval/baseline2-detector-rules.md) | Baseline 2 detector/tracks + rules on I/T/V (not F1, not 50-image) |
+| [docs/eval/baseline3-single-agent.md](docs/eval/baseline3-single-agent.md) | Baseline 3 one LLM with graph/residual/policy (not F1) |
+| [docs/eval/vad-perception-stress.md](docs/eval/vad-perception-stress.md) | Public VAD construct gap on U01–U03 + S01/S09 (not F1, corpora not downloaded) |
+| [docs/ethics.md](docs/ethics.md) | Stage 6 ethics pack: consent, deletion, dual-use (no capture, not IRB approval) |
 | [docs/presence-anomaly-implementation-plan.md](docs/presence-anomaly-implementation-plan.md) | Technical design and stage exit criteria |
 
 ## Run
@@ -70,4 +74,7 @@ make eval-stage2
 make eval-rubric
 make eval-stage5
 make eval-rq5
+make eval-baseline2
+make eval-baseline3
+make eval-vad-stress
 ```

@@ -1,0 +1,12 @@
+{
+  "id": "U01_unusual_authorized_run",
+  "title": "Unusual motion: authorized staff running in LAB_A",
+  "time": "10:15",
+  "role": "staff_lab",
+  "graph_patch": {},
+  "scene_text": "A laboratory staff member is running across LAB_A toward the benches during working hours.",
+  "residual": [],
+  "expected_alert": null,
+  "expected_action": "no_alert",
+  "notes": "Visually unusual (running) but permitted occupancy. Presence policy does not treat running as a conflict. Not a public VAD label."
+}

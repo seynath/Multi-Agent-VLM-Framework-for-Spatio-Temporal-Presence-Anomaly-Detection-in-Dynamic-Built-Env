@@ -120,6 +120,25 @@ export type GraphPatch = {
   remove_zone?: { id: string };
 };
 
+export type Camera = {
+  id: string;
+  zone: string;
+};
+
+export type WebcamPreview = {
+  perception: {
+    camera_id: string;
+    timestamp: string;
+    people: { local_id?: string; attributes?: Record<string, unknown>; activity?: string; zone_guess?: string | null }[];
+    scene_summary: string;
+    confidence: number;
+    limitations: string[];
+    perception_mode?: string;
+  };
+  zone: string;
+  still: string;
+};
+
 export const api = {
   health: () => req<{ status: string }>("/health"),
   scenarios: () => req<Scenario[]>("/scenarios"),
@@ -140,4 +159,9 @@ export const api = {
     req<Alert>(`/alerts/${id}/review`, { method: "POST", body: JSON.stringify({ review }) }),
   saveRubric: (runId: string, body: Omit<Rubric, "scored_at">) =>
     req<Run>(`/runs/${runId}/rubric`, { method: "POST", body: JSON.stringify(body) }),
+  cameras: () => req<Camera[]>("/cameras"),
+  webcamPreview: (body: { camera_id: string; image_base64: string; timestamp?: string }) =>
+    req<WebcamPreview>("/perception/webcam", { method: "POST", body: JSON.stringify(body) }),
+  webcamDelete: () =>
+    req<{ deleted: boolean; still: string }>("/perception/webcam", { method: "DELETE" }),
 };

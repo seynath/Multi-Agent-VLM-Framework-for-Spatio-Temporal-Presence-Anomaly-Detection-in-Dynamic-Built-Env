@@ -8,8 +8,74 @@ The research claims and staged design stay in the [implementation plan](presence
 
 ### Planned next (see [status](status.md))
 
-- Webcam / 50-image count eval (optional Stage 2 leftovers)
-- Isaac Sim only if Appendix B; Stage 6 ethics-gated
+- 50-image count eval at ≥80% (still blocked: no labelled pack; stick figures cannot support the claim)
+- IRB / institutional approval before any Stage 6 recording. Isaac Sim only if Appendix B.
+
+## [0.16.0] — 2026-09-20
+
+Stage 6 ethics pack. Consent and deletion policy. No capture.
+
+### Added
+
+- [ethics.md](ethics.md): IRB gate, consent template, deletion policy, dual-use. **No capture has started.**
+- `DELETE /perception/webcam` removes the local overwrite still (`webcam_last.jpg`)
+
+### Notes
+
+- This is not IRB submission. Not Isaac. Not a 50-image ≥80% claim. Do not report F1.
+
+## [0.15.0] — 2026-09-20
+
+Public VAD as a perception stress test only. Construct gap on authored scenes.
+
+### Added
+
+- Unusual-but-permitted U01–U03 (running/fighting/loitering; gold `no_alert`). Not in RQ1 splits.
+- `make eval-vad-stress` writes [eval/vad-perception-stress.md](eval/vad-perception-stress.md) vs rules on U01–U03, S01, S09 (not F1; not AUC; corpora not downloaded)
+
+### Notes
+
+- UCF-Crime / XD-Violence / ShanghaiTech were not ingested and are not presence-conflict gold.
+- Does not retune RQ1. Not IEEE campus-scale RQ5.
+
+## [0.14.0] — 2026-09-20
+
+IEEE Baseline 3: one LLM with graph, residual, and policy text. No supervisor.
+
+### Added
+
+- Eval-only `single_agent`: one call sees scene, role, schedule, policy YAML, residual, patched graph
+- `make eval-baseline3` writes [eval/baseline3-single-agent.md](eval/baseline3-single-agent.md) on frozen S01–S20 (not F1; not RQ1 retune; not IEEE campus-scale RQ5)
+
+### Notes
+
+- Does not call `evaluate_policy` or Jev. Not a fourth operator adjudicator.
+
+## [0.13.0] — 2026-09-20
+
+IEEE Baseline 2: detector/tracks occupancy + rules, no VLM.
+
+### Added
+
+- `make eval-baseline2` writes [eval/baseline2-detector-rules.md](eval/baseline2-detector-rules.md) on I01–I04, T01–T03, V01–V03 (not F1; not the 50-image ≥80% gate)
+- Eval clones drop fixtures; default operator runs still inject gold occupancy
+
+### Notes
+
+- No Jev on this arm. Suite A stays RQ1. YOLO on stick figures may count 0.
+
+## [0.12.0] — 2026-09-20
+
+Optional local webcam still ingest (Stage 2 leftover). Preview only.
+
+### Added
+
+- `GET /cameras` and `POST /perception/webcam`: overwrite `data/stills/webcam_last.jpg`, then existing `perceive_image`
+- Webcam operator view: `getUserMedia` preview, capture, zone from `cameras.yaml`, fail-safe empty `people`
+
+### Notes
+
+- Does not start a Suite A run. No fourth adjudicator. No public stream. No 50-image ≥80% claim.
 
 ## [0.11.0] — 2026-09-20
 

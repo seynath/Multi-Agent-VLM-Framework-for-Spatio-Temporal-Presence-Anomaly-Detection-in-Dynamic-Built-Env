@@ -11,8 +11,9 @@ from app.logging import log
 from app.models import Alert, Decision, Episode, GraphVersion, Trace, WorldState
 from app.scenarios import get_scenario, load_scenarios, seed_graph
 from app.rubric import persist_payload
-from app.schemas import AdjudicatorRequest, GraphPatch, ReviewRequest, RubricRequest, RunRequest
+from app.schemas import AdjudicatorRequest, GraphPatch, ReviewRequest, RubricRequest, RunRequest, WebcamRequest
 from app.spatial.graph import apply_patch, from_snapshot, snapshot
+from app.webcam import delete_webcam_still, list_cameras, preview_webcam
 
 router = APIRouter()
 STILLS_DIR = ROOT / "data" / "stills"
@@ -69,6 +70,24 @@ def get_sequence_frame(seq_id: str, camera: str, name: str):
 @router.get("/scenarios")
 def scenarios():
     return load_scenarios()
+
+
+@router.get("/cameras")
+def cameras():
+    return list_cameras()
+
+
+@router.post("/perception/webcam")
+def webcam_preview(body: WebcamRequest):
+    try:
+        return preview_webcam(body.camera_id, body.image_base64, body.timestamp)
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
+
+
+@router.delete("/perception/webcam")
+def webcam_delete():
+    return delete_webcam_still()
 
 
 @router.get("/graph")

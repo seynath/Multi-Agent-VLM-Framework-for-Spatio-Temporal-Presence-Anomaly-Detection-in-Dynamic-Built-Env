@@ -9,7 +9,7 @@ UVICORN := $(VENV)/bin/uvicorn
 PYTEST := $(VENV)/bin/pytest
 LOCAL_DATABASE_URL := postgresql+psycopg://presence:presence@127.0.0.1:55432/presence
 
-.PHONY: help install install-backend install-frontend db migrate backend frontend start down down-v test eval-rq1 eval-stage2 eval-rubric eval-stage5 eval-rq5 clips sequences
+.PHONY: help install install-backend install-frontend db migrate backend frontend start down down-v test eval-rq1 eval-stage2 eval-rubric eval-stage5 eval-rq5 eval-baseline2 eval-baseline3 eval-vad-stress clips sequences
 
 help:
 	@echo "Presence operator (local API/UI, Docker Postgres)"
@@ -28,6 +28,9 @@ help:
 	@echo "  make eval-rubric Write docs/eval/rq4-rubric.md (human n/20, no F1, no invented scores)"
 	@echo "  make eval-stage5 Write docs/eval/stage5-sequences.md (multi-cam C2/C5/C7, no F1)"
 	@echo "  make eval-rq5   Write docs/eval/rq5-vad-baseline.md (generic VAD vs rules, no F1)"
+	@echo "  make eval-baseline2 Write docs/eval/baseline2-detector-rules.md (detector+rules, no VLM, no F1)"
+	@echo "  make eval-baseline3 Write docs/eval/baseline3-single-agent.md (one LLM with tools, no F1)"
+	@echo "  make eval-vad-stress Write docs/eval/vad-perception-stress.md (construct gap, no F1, no corpus download)"
 	@echo "  make clips      Write 4-frame synthetic clips under data/clips/"
 	@echo "  make sequences  Write 8-frame multi-camera sequences under data/sequences/"
 	@echo ""
@@ -110,6 +113,24 @@ eval-rq5: install-backend
 	set -a && [ -f $(ROOT)/.env ] && . $(ROOT)/.env; set +a && \
 	export DATABASE_URL="$(LOCAL_DATABASE_URL)" CONFIG_DIR="$(ROOT)/configs" && \
 	$(PY) -m app.eval_rq5
+
+eval-baseline2: install-backend
+	cd $(ROOT)/backend && \
+	set -a && [ -f $(ROOT)/.env ] && . $(ROOT)/.env; set +a && \
+	export DATABASE_URL="$(LOCAL_DATABASE_URL)" CONFIG_DIR="$(ROOT)/configs" && \
+	$(PY) -m app.eval_baseline2
+
+eval-baseline3: install-backend
+	cd $(ROOT)/backend && \
+	set -a && [ -f $(ROOT)/.env ] && . $(ROOT)/.env; set +a && \
+	export DATABASE_URL="$(LOCAL_DATABASE_URL)" CONFIG_DIR="$(ROOT)/configs" && \
+	$(PY) -m app.eval_baseline3
+
+eval-vad-stress: install-backend
+	cd $(ROOT)/backend && \
+	set -a && [ -f $(ROOT)/.env ] && . $(ROOT)/.env; set +a && \
+	export DATABASE_URL="$(LOCAL_DATABASE_URL)" CONFIG_DIR="$(ROOT)/configs" && \
+	$(PY) -m app.eval_vad_stress
 
 clips: install-backend
 	$(PY) $(ROOT)/backend/scripts/make_clips.py
