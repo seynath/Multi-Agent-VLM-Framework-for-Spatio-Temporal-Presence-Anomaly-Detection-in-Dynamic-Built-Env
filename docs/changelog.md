@@ -8,7 +8,28 @@ The research claims and staged design stay in the [implementation plan](presence
 
 ### Planned next (see [status](status.md))
 
-- Residual event bus + C5 fusion on clips
+- Explanation rubric scores (human, not only Jev citation)
+
+## [0.8.0] — 2026-09-20
+
+Stage 4 v1 live graph edit and version playback.
+
+### Added
+
+- Operator patches: temporary zone add/remove, close/open edge, clearance; each write is a `GraphVersion`
+- `GET /graph/versions` playback; `POST /runs` uses the live snapshot as the spatial base
+- L01 / L02 gold on seed graph; same occupancy after an edit yields C7 or C4 — [eval/stage4-layout.md](eval/stage4-layout.md) (not F1)
+
+## [0.7.0] — 2026-09-20
+
+Stage 3 v2 residual event bus and C5 fusion.
+
+### Added
+
+- In-process residual bus: `vibration_detected`, `door_opened`, `badge_scan`, `zone_cleared` (legacy `vibration` maps)
+- C5 XOR: empty vision + occupancy-like residual → `needs_review`; occupancy + residual suppresses C5
+- `zone_cleared` marks the graph (C4 when occupied); not occupancy evidence
+- Scenarios R01–R03; last-run panel shows residual event types
 
 ## [0.6.0] — 2026-09-20
 

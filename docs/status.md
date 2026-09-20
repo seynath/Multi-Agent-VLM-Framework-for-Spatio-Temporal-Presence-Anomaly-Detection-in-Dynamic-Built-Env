@@ -3,7 +3,7 @@
 Living snapshot. Update the date whenever the “Now” column changes.
 
 **As of:** 2026-09-20  
-**Current stage:** Stage 3 v1 (clips + tracks); residual event bus not started  
+**Current stage:** Stage 4 v1 (live graph edit + playback); explanation rubric not started  
 **How to run:** `make start` → UI http://localhost:5173 · API http://localhost:8000/health
 
 | Lane | Meaning |
@@ -11,28 +11,28 @@ Living snapshot. Update the date whenever the “Now” column changes.
 | **Shipped** | In the repo and exercisable |
 | **Now** | Next work if you sit down today |
 | **Next** | Immediately after Now |
-| **Later** | Stage 4+; do not start until earlier exit criteria pass |
+| **Later** | Stage 5+; do not start until earlier exit criteria pass |
 | **Blocked** | Waiting on a key, eval, or a prior stage |
 
 ## Shipped
 
-- Stage 0–2 operator stack (rules first, Jev on ambiguous cases, stills + YOLO boxes)
-- **Jev kept** as an operator decision (gating + fail-safe on S04/S13/S14), not because held-out accuracy beat rules. No F1.
+- Stage 0–3 operator stack (rules first, Jev on ambiguous cases, stills, clips, residual bus)
+- **Jev kept** as an operator decision (gating + fail-safe), not because held-out accuracy beat rules. No F1.
 - Suite A frozen **dev S01–S10** / **held-out S11–S20**
-- Stage 3 v1: 4-frame clips T01–T03; track IDs persist across frames; last-frame occupancy
+- Stage 4 v1: live graph patches, version playback, L01/L02 RQ2 before/after — [eval/stage4-layout.md](eval/stage4-layout.md)
 
 ## Now
 
-Residual event bus + C5 fusion on clips (`vibration_detected`, `door_opened`, `badge_scan`, `zone_cleared`). Residual JSON on scenarios stays until that bus exists.
+Explanation rubric scores (human, not only Jev citation).
 
 ## Next
 
 - Webcam / 50-image count eval (optional Stage 2 leftovers)
-- Stage 4 live graph edit + playback
+- Stage 5 cheap high-fidelity sim (Isaac only if Appendix B)
 
 ## Later
 
-Stages 4–6: layout demo polish, optional Isaac Sim, ethics-gated pilot. See [roadmap](roadmap.md).
+Stages 5–6: optional Isaac Sim, ethics-gated pilot. See [roadmap](roadmap.md).
 
 ## Blocked / watch
 

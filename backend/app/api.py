@@ -61,6 +61,34 @@ def current_graph(db: Session = Depends(get_db)):
     return {"version": row.version, "snapshot": row.snapshot, "changelog": row.changelog}
 
 
+@router.get("/graph/versions")
+def list_graph_versions(db: Session = Depends(get_db)):
+    seed_graph(db)
+    rows = db.query(GraphVersion).order_by(GraphVersion.version.asc()).all()
+    return [
+        {
+            "version": r.version,
+            "created_at": r.created_at.isoformat() if r.created_at else None,
+            "changelog": r.changelog,
+        }
+        for r in rows
+    ]
+
+
+@router.get("/graph/versions/{version}")
+def get_graph_version(version: int, db: Session = Depends(get_db)):
+    seed_graph(db)
+    row = db.query(GraphVersion).filter(GraphVersion.version == version).first()
+    if not row:
+        raise HTTPException(404, f"graph version {version} not found")
+    return {
+        "version": row.version,
+        "snapshot": row.snapshot,
+        "changelog": row.changelog,
+        "created_at": row.created_at.isoformat() if row.created_at else None,
+    }
+
+
 @router.post("/graph/patches")
 def patch_graph(body: GraphPatch, db: Session = Depends(get_db)):
     seed_graph(db)
@@ -85,7 +113,16 @@ def start_run(body: RunRequest, db: Session = Depends(get_db)):
         raise HTTPException(400, "adjudicator must be rules|jev|llm")
 
     log.info("run_start", scenario=body.scenario_id, adjudicator=body.adjudicator)
-    result = run_tick(scenario, adjudicator=body.adjudicator)
+    seed_graph(db)
+    if body.graph_version is not None:
+        graph_row = db.query(GraphVersion).filter(GraphVersion.version == body.graph_version).first()
+        if not graph_row:
+            raise HTTPException(404, f"graph version {body.graph_version} not found")
+    else:
+        graph_row = db.query(GraphVersion).order_by(GraphVersion.version.desc()).first()
+    if graph_row is None:
+        raise HTTPException(500, "graph not seeded")
+    result = run_tick(scenario, adjudicator=body.adjudicator, graph_snapshot=graph_row.snapshot)
     episode = Episode(scenario_id=scenario["id"], status="complete", adjudicator=body.adjudicator)
     db.add(episode)
     db.commit()
@@ -119,6 +156,8 @@ def start_run(body: RunRequest, db: Session = Depends(get_db)):
                 "graph": result.get("graph_snapshot"),
                 "policy": result.get("policy"),
                 "decision": decision,
+                "residual": result.get("residual_events") or [],
+                "graph_version": graph_row.version if graph_row else None,
             },
         )
     )

@@ -1,0 +1,18 @@
+{
+  "id": "R01_door_opened_empty",
+  "title": "Clip: empty LAB_A plus door_opened",
+  "time": "21:10",
+  "role": "unknown",
+  "camera_id": "cam_lab_a",
+  "clip_dir": "data/clips/T02_empty_residual",
+  "image_path": "data/clips/T02_empty_residual/f003.png",
+  "graph_patch": {},
+  "scene_text": "Caption only. Last frame is empty; door_opened is residual occupancy evidence.",
+  "tracks_fixture": {
+    "frame_boxes": [[], [], [], []]
+  },
+  "residual": [{"type": "door_opened", "zone": "LAB_A", "healthy": true}],
+  "expected_alert": "C5_vision_residual_disagreement",
+  "expected_action": "needs_review",
+  "notes": "C5 is verification of possible occupancy, not a hidden-intruder claim."
+}

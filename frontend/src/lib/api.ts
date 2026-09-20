@@ -68,6 +68,7 @@ export type Run = {
     graph?: GraphSnapshot;
     policy?: Record<string, unknown>;
     decision?: Record<string, unknown>;
+    residual?: Record<string, unknown>[];
   };
   alerts: Alert[];
   traces: Trace[];
@@ -90,12 +91,31 @@ export type GraphResponse = {
   version: number;
   snapshot: GraphSnapshot;
   changelog: Record<string, unknown>;
+  created_at?: string | null;
+};
+
+export type GraphVersionMeta = {
+  version: number;
+  created_at: string | null;
+  changelog: Record<string, unknown>;
+};
+
+export type GraphPatch = {
+  clearance?: Record<string, string>;
+  add_zone?: { id: string; type?: string; access_roles?: string[]; temporary?: boolean };
+  close_edge?: { from: string; to: string };
+  open_edge?: { from: string; to: string };
+  remove_zone?: { id: string };
 };
 
 export const api = {
   health: () => req<{ status: string }>("/health"),
   scenarios: () => req<Scenario[]>("/scenarios"),
   graph: () => req<GraphResponse>("/graph"),
+  graphVersions: () => req<GraphVersionMeta[]>("/graph/versions"),
+  graphVersion: (version: number) => req<GraphResponse>(`/graph/versions/${version}`),
+  patchGraph: (body: GraphPatch) =>
+    req<GraphResponse>("/graph/patches", { method: "POST", body: JSON.stringify(body) }),
   runs: () =>
     req<{ id: string; scenario_id: string; status: string; adjudicator: string; created_at: string | null }[]>(
       "/runs",

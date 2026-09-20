@@ -1,0 +1,23 @@
+{
+  "id": "R02_badge_scan_authorized",
+  "title": "Clip: occupied LAB_A plus badge_scan",
+  "time": "10:15",
+  "role": "staff_lab",
+  "camera_id": "cam_lab_a",
+  "clip_dir": "data/clips/T03_authorized_lab",
+  "image_path": "data/clips/T03_authorized_lab/f003.png",
+  "graph_patch": {},
+  "scene_text": "Caption only. Last-frame occupancy plus badge_scan agrees; no C5.",
+  "tracks_fixture": {
+    "frame_boxes": [
+      [{"xyxy": [208, 118, 352, 318], "conf": 0.9}],
+      [{"xyxy": [228, 118, 372, 318], "conf": 0.9}],
+      [{"xyxy": [248, 118, 392, 318], "conf": 0.9}],
+      [{"xyxy": [268, 118, 412, 318], "conf": 0.9}]
+    ]
+  },
+  "residual": [{"type": "badge_scan", "zone": "LAB_A", "healthy": true, "role": "staff_lab"}],
+  "expected_alert": null,
+  "expected_action": "no_alert",
+  "notes": "Vision occupancy suppresses residual C5. Role is a hypothesis from the access log, not a legal identity."
+}

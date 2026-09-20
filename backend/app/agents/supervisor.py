@@ -11,6 +11,7 @@ from langgraph.graph import END, START, StateGraph
 from app.agents import explanation as explanation_agent
 from app.agents import jev as jev_agent
 from app.agents import perception as perception_agent
+from app.agents import residual as residual_agent
 from app.config import settings
 from app.logging import log
 from app.policy.engine import evaluate_policy, load_policies
@@ -29,6 +30,8 @@ class TickState(TypedDict, total=False):
     zone: str
     layout_change: bool
     spatial_changelog: dict
+    residual_events: list
+    base_graph: dict
     jev: dict
     decision: dict
     traces: list
@@ -122,14 +125,77 @@ def ingest(state: TickState) -> TickState:
 
 def spatial_node(state: TickState) -> TickState:
     started = time.perf_counter()
-    cfg = load_yaml(settings.config_dir / "zones.yaml")
-    g = graph_from_config(cfg)
+    base = state.get("base_graph")
+    if base:
+        g = from_snapshot(base)
+    else:
+        cfg = load_yaml(settings.config_dir / "zones.yaml")
+        g = graph_from_config(cfg)
     patch = state["scenario"].get("graph_patch") or {}
     g, changelog = apply_patch(g, patch)
     snap = snapshot(g)
     traces = list(state.get("traces") or [])
-    traces.append(_trace("spatial", started, {"changelog": changelog, "nodes": list(g.nodes)}))
+    traces.append(
+        _trace(
+            "spatial",
+            started,
+            {
+                "changelog": changelog,
+                "nodes": list(g.nodes),
+                "from_live_graph": bool(base),
+            },
+        )
+    )
     return {**state, "graph_snapshot": snap, "spatial_changelog": changelog, "traces": traces}
+
+
+def residual_node(state: TickState) -> TickState:
+    started = time.perf_counter()
+    sc = state["scenario"]
+    events = residual_agent.normalize(sc.get("residual") or [])
+    snap = state.get("graph_snapshot") or {"nodes": {}, "edges": []}
+    changelog = dict(state.get("spatial_changelog") or {"applied": []})
+    applied = list(changelog.get("applied") or [])
+    clearance = residual_agent.apply_clearance(events)
+    if clearance:
+        g = from_snapshot(snap)
+        g, extra = apply_patch(g, {"clearance": clearance})
+        snap = snapshot(g)
+        applied.extend(extra.get("applied") or [])
+        changelog = {**changelog, "applied": applied}
+
+    perception = dict(state.get("perception") or {})
+    badge_hyp = residual_agent.badge_role_hypothesis(events)
+    if badge_hyp:
+        people = []
+        for person in perception.get("people") or []:
+            row = dict(person)
+            attrs = dict(row.get("attributes") or {})
+            attrs["role_hypothesis"] = badge_hyp
+            row["attributes"] = attrs
+            people.append(row)
+        perception["people"] = people
+
+    traces = list(state.get("traces") or [])
+    traces.append(
+        _trace(
+            "residual",
+            started,
+            {
+                "events": events,
+                "clearance": clearance,
+                "occupancy_like": [e["type"] for e in residual_agent.occupancy_events(events, None)],
+            },
+        )
+    )
+    return {
+        **state,
+        "residual_events": events,
+        "graph_snapshot": snap,
+        "spatial_changelog": changelog,
+        "perception": perception,
+        "traces": traces,
+    }
 
 
 def policy_node(state: TickState) -> TickState:
@@ -142,7 +208,6 @@ def policy_node(state: TickState) -> TickState:
     zone = cam_zone or _guess_zone(sc, perception.get("scene_summary") or "")
     occupancy_supported = bool(perception.get("people"))
     clearance_active = bool(g.nodes.get(zone, {}).get("status") == "cleared")
-    residual = sc.get("residual") or []
     from_zone = sc.get("from_zone")
     to_zone = sc.get("to_zone")
     blocked = False
@@ -181,13 +246,14 @@ def policy_node(state: TickState) -> TickState:
 def anomaly_rules(state: TickState) -> TickState:
     started = time.perf_counter()
     sc = state["scenario"]
-    residual = sc.get("residual") or []
+    events = list(state.get("residual_events") or [])
     occupancy_supported = state["occupancy_supported"]
     policy = state["policy"]
     zone = state["zone"]
+    occupancy_like = residual_agent.occupancy_signal(events, zone)
     evidence = [{"source": "scene", "id": f"mock:{sc['id']}"}]
-    if residual:
-        evidence.append({"source": "residual", "id": f"{residual[0]['type']}:{zone}"})
+    for event in residual_agent.occupancy_events(events, zone):
+        evidence.append({"source": "residual", "id": f"{event['type']}:{event.get('zone') or zone}"})
     if sc.get("clip_dir") or sc.get("tracks_fixture"):
         clip_name = Path(sc.get("clip_dir") or sc["id"]).name
         evidence.append({"source": "vision", "id": f"clip:{clip_name}"})
@@ -199,7 +265,7 @@ def anomaly_rules(state: TickState) -> TickState:
     conflict = policy.get("conflict_type")
     result = policy["policy_result"]
     action = "no_alert"
-    if residual and not occupancy_supported:
+    if occupancy_like and not occupancy_supported:
         conflict = "C5_vision_residual_disagreement"
         result = "unknown"
         action = "needs_review"
@@ -216,7 +282,7 @@ def anomaly_rules(state: TickState) -> TickState:
         "policy_result": result,
         "zone": zone,
         "evidence": evidence,
-        "hard_hit": result in ("prohibited", "permitted") and not (residual and not occupancy_supported),
+        "hard_hit": result in ("prohibited", "permitted") and not (occupancy_like and not occupancy_supported),
     }
     traces = list(state.get("traces") or [])
     traces.append(_trace("anomaly_rules", started, decision))
@@ -225,13 +291,14 @@ def anomaly_rules(state: TickState) -> TickState:
 
 def _filtered_state(state: TickState) -> dict:
     sc = state["scenario"]
-    residual = sc.get("residual") or []
-    residual_event = residual[0]["type"] if residual else "none"
+    events = list(state.get("residual_events") or [])
+    primary = residual_agent.primary_event(events, state.get("zone"))
+    residual_event = primary["type"] if primary else "none"
     decision = state["decision"]
     policy = state["policy"]
     occupancy_supported = state["occupancy_supported"]
     people = state["perception"].get("people") or []
-    role_hypothesis = sc.get("role", "unknown")
+    role_hypothesis = residual_agent.badge_role_hypothesis(events) or sc.get("role", "unknown")
     if people:
         role_hypothesis = (people[0].get("attributes") or {}).get("role_hypothesis") or role_hypothesis
     return {
@@ -246,7 +313,7 @@ def _filtered_state(state: TickState) -> dict:
         "occupancy_belief": "supported" if occupancy_supported else "unsupported",
         "visual_people_count": len(people),
         "residual_event": residual_event,
-        "residual_sensor_healthy": bool(residual[0]["healthy"]) if residual else True,
+        "residual_sensor_healthy": bool(primary["healthy"]) if primary else True,
         "role_hypothesis": role_hypothesis,
         "track_count": len(state["perception"].get("track_ids") or []),
         "exception_notes": "; ".join(policy.get("exceptions") or []) or "none",
@@ -257,8 +324,8 @@ def _filtered_state(state: TickState) -> dict:
 
 def jev_node(state: TickState) -> TickState:
     started = time.perf_counter()
-    sc = state["scenario"]
-    residual = sc.get("residual") or []
+    events = list(state.get("residual_events") or [])
+    occupancy_like = residual_agent.occupancy_events(events, state.get("zone"))
     decision = dict(state["decision"])
     policy = state["policy"]
     adjudicator = state.get("adjudicator", "jev")
@@ -267,7 +334,7 @@ def jev_node(state: TickState) -> TickState:
     call = jev_agent.should_call_jev(
         policy["policy_result"] if decision.get("conflict_type") != "C5_vision_residual_disagreement" else "unknown",
         policy.get("exceptions") or [],
-        residual,
+        occupancy_like,
         occupancy_supported,
     )
     if decision.get("conflict_type") == "C5_vision_residual_disagreement":
@@ -333,9 +400,11 @@ def build_graph():
     g.add_node("anomaly_rules", anomaly_rules)
     g.add_node("jev", jev_node)
     g.add_node("explanation", explanation_node)
+    g.add_node("residual", residual_node)
     g.add_edge(START, "ingest")
     g.add_edge("ingest", "spatial")
-    g.add_edge("spatial", "policy")
+    g.add_edge("spatial", "residual")
+    g.add_edge("residual", "policy")
     g.add_edge("policy", "anomaly_rules")
     g.add_edge("anomaly_rules", "jev")
     g.add_edge("jev", "explanation")
@@ -353,16 +422,17 @@ def pipeline():
     return PIPELINE
 
 
-def run_tick(scenario: dict, adjudicator: str = "jev") -> TickState:
+def run_tick(scenario: dict, adjudicator: str = "jev", graph_snapshot: dict | None = None) -> TickState:
     log.info("tick_start", scenario=scenario.get("id"), adjudicator=adjudicator)
-    result = pipeline().invoke(
-        {
-            "episode_id": str(uuid.uuid4()),
-            "scenario": scenario,
-            "adjudicator": adjudicator,
-            "traces": [],
-        }
-    )
+    payload: TickState = {
+        "episode_id": str(uuid.uuid4()),
+        "scenario": scenario,
+        "adjudicator": adjudicator,
+        "traces": [],
+    }
+    if graph_snapshot:
+        payload["base_graph"] = graph_snapshot
+    result = pipeline().invoke(payload)
     log.info(
         "tick_done",
         scenario=scenario.get("id"),

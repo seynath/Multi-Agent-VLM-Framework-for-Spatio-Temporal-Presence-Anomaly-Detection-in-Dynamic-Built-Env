@@ -1,0 +1,23 @@
+{
+  "id": "R03_zone_cleared_occupied",
+  "title": "Clip: occupied LAB_A after zone_cleared",
+  "time": "10:15",
+  "role": "staff_lab",
+  "camera_id": "cam_lab_a",
+  "clip_dir": "data/clips/T03_authorized_lab",
+  "image_path": "data/clips/T03_authorized_lab/f003.png",
+  "graph_patch": {},
+  "scene_text": "Caption only. zone_cleared marks the graph; occupancy is last-frame tracks.",
+  "tracks_fixture": {
+    "frame_boxes": [
+      [{"xyxy": [208, 118, 352, 318], "conf": 0.9}],
+      [{"xyxy": [228, 118, 372, 318], "conf": 0.9}],
+      [{"xyxy": [248, 118, 392, 318], "conf": 0.9}],
+      [{"xyxy": [268, 118, 412, 318], "conf": 0.9}]
+    ]
+  },
+  "residual": [{"type": "zone_cleared", "zone": "LAB_A", "healthy": true}],
+  "expected_alert": "C4_residual_presence",
+  "expected_action": "alert",
+  "notes": "zone_cleared is a graph/policy event, not occupancy evidence. Occupied + cleared → C4."
+}

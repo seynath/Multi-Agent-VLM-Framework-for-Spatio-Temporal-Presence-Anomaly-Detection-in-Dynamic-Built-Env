@@ -24,6 +24,10 @@ HARD_HITS = {
     "I04_image_visitor_office",
     "T01_clip_after_hours_lab",
     "T03_clip_authorized_with_residual",
+    "R02_badge_scan_authorized",
+    "R03_zone_cleared_occupied",
+    "L01_legal_corridor_to_lobby",
+    "L02_authorized_lab_open_layout",
 }
 
 JEV_ELIGIBLE = {
@@ -32,6 +36,7 @@ JEV_ELIGIBLE = {
     "S14_residual_unhealthy_sensor",
     "I02_image_residual_empty",
     "T02_clip_empty_residual",
+    "R01_door_opened_empty",
 }
 
 

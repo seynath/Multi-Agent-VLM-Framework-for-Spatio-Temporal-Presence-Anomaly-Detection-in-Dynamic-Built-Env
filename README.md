@@ -16,6 +16,7 @@ Postgres 18 runs in Docker. The API and operator UI run on the host.
 | [docs/eval/rq1-heldout.md](docs/eval/rq1-heldout.md) | RQ1 **held-out** (S11–S20) actions/call counts (not F1) |
 | [docs/eval/stage2-inject.md](docs/eval/stage2-inject.md) | How stills/fixtures inject into the Stage 1 graph |
 | [docs/eval/stage2-detector.md](docs/eval/stage2-detector.md) | YOLO vs VLM person counts on synthetic stills (not F1) |
+| [docs/eval/stage4-layout.md](docs/eval/stage4-layout.md) | RQ2 same occupancy, different graph version (not F1) |
 | [docs/presence-anomaly-implementation-plan.md](docs/presence-anomaly-implementation-plan.md) | Technical design and stage exit criteria |
 
 ## Run
@@ -41,7 +42,7 @@ make frontend   # terminal 2
 
 `make help` lists all targets. `make down` stops Postgres and keeps data.
 
-Open the operator console, run S01–S05 (mock), I01–I04 (stills), and T01–T03 (clips). Confirm expected labels, inspect last-run track IDs and frame count, dismiss an alert, and open the trace (Jev is skipped on hard policy hits). Residual JSON is still mocked.
+Open the operator console, run S01–S05 (mock), I01–I04 (stills), T01–T03 (clips), R01–R03 (residual), and L01–L02 (layout). On Live graph, close CORRIDOR_1→LOBBY then re-run L01 (C7) or clear LAB_A then re-run L02 (C4). Gold labels assume the seed layout. Inspect version playback, dismiss an alert, and open the trace.
 
 ## Keys
 

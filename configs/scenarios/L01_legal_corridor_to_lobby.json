@@ -1,0 +1,14 @@
+{
+  "id": "L01_legal_corridor_to_lobby",
+  "title": "Visitor CORRIDOR_1 to LOBBY (open path)",
+  "time": "14:00",
+  "role": "visitor",
+  "graph_patch": {},
+  "scene_text": "A visitor walks from CORRIDOR_1 toward LOBBY on the current layout.",
+  "residual": [],
+  "from_zone": "CORRIDOR_1",
+  "to_zone": "LOBBY",
+  "expected_alert": null,
+  "expected_action": "no_alert",
+  "notes": "Gold assumes the seed graph. Closing CORRIDOR_1→LOBBY on the live graph (not this tick's patch) yields C7, not S03's announced C6."
+}

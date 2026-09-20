@@ -20,7 +20,7 @@ import {
 import { Sidebar, SidebarHeader, SidebarItem, SidebarNav } from "@/components/ui/sidebar";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { api, type Alert, type GraphResponse, type Run, type Scenario } from "@/lib/api";
+import { api, type Alert, type GraphPatch, type GraphResponse, type GraphVersionMeta, type Run, type Scenario } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
 type View = "scenarios" | "graph" | "alerts" | "trace";
@@ -46,6 +46,12 @@ function peopleCount(run: Run | null) {
   return Array.isArray(people) ? people.length : null;
 }
 
+function residualEvents(run: Run | null) {
+  const events = run?.world.residual;
+  if (!Array.isArray(events)) return [];
+  return events.filter((e): e is Record<string, unknown> => !!e && typeof e === "object");
+}
+
 function trackIdList(run: Run | null) {
   const ids = run?.world.perception?.track_ids;
   return Array.isArray(ids) ? ids.map(String) : [];
@@ -62,6 +68,8 @@ export default function App() {
   const [view, setView] = useState<View>("scenarios");
   const [scenarios, setScenarios] = useState<Scenario[]>([]);
   const [graph, setGraph] = useState<GraphResponse | null>(null);
+  const [versions, setVersions] = useState<GraphVersionMeta[]>([]);
+  const [playback, setPlayback] = useState<GraphResponse | null>(null);
   const [alerts, setAlerts] = useState<Alert[]>([]);
   const [run, setRun] = useState<Run | null>(null);
   const [runningId, setRunningId] = useState<string | null>(null);
@@ -70,10 +78,11 @@ export default function App() {
   const [detail, setDetail] = useState<Scenario | null>(null);
 
   async function refresh() {
-    const [s, g, a] = await Promise.all([api.scenarios(), api.graph(), api.alerts()]);
+    const [s, g, a, v] = await Promise.all([api.scenarios(), api.graph(), api.alerts(), api.graphVersions()]);
     setScenarios(s);
     setGraph(g);
     setAlerts(a);
+    setVersions(v);
   }
 
   useEffect(() => {
@@ -114,15 +123,41 @@ export default function App() {
     if (run) setRun(await api.getRun(run.id));
   }
 
+  async function patchGraph(body: GraphPatch) {
+    setError(null);
+    try {
+      const next = await api.patchGraph(body);
+      setGraph(next);
+      setPlayback(null);
+      await refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    }
+  }
+
+  async function selectVersion(version: number) {
+    setError(null);
+    try {
+      if (graph && version === graph.version) {
+        setPlayback(null);
+        return;
+      }
+      setPlayback(await api.graphVersion(version));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    }
+  }
+
   const occupancyZone = run?.decision?.zone;
-  const graphSnap = run?.world.graph || graph?.snapshot;
+  const displayGraph = playback || graph;
+  const graphSnap = displayGraph?.snapshot;
 
   return (
     <div className="flex h-screen overflow-hidden">
       <Sidebar>
         <SidebarHeader>
           <div className="font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground">
-            Stage 3
+            Stage 4
           </div>
           <div className="mt-1 text-sm font-semibold">Presence operator</div>
           <div className="mt-2 flex items-center gap-2 text-[11px] font-mono text-muted-foreground">
@@ -158,6 +193,14 @@ export default function App() {
                 tracks {trackIdList(run).join(", ") || "—"} · {String(run.world.perception?.frame_count ?? "—")} frames
               </div>
             ) : null}
+            {residualEvents(run).length ? (
+              <div className="mt-1">
+                residual{" "}
+                {residualEvents(run)
+                  .map((e) => `${String(e.type || "event")}${e.healthy === false ? " unhealthy" : ""}`)
+                  .join(", ")}
+              </div>
+            ) : null}
           </div>
         )}
       </Sidebar>
@@ -167,7 +210,7 @@ export default function App() {
           <div>
             <h1 className="text-base font-semibold capitalize">{view.replace("_", " ")}</h1>
             <p className="text-xs text-muted-foreground">
-              Rules first. Clips → tracks → policy. Jev only on unknown / C5.
+              Rules first. Live graph edits change the next run. Jev only on unknown / C5.
             </p>
           </div>
           {run?.decision && (
@@ -195,7 +238,19 @@ export default function App() {
               onDetail={setDetail}
             />
           )}
-          {view === "graph" && <GraphView graph={graph} snap={graphSnap} occupancyZone={occupancyZone} run={run} />}
+          {view === "graph" && (
+            <GraphView
+              graph={graph}
+              display={displayGraph}
+              snap={graphSnap}
+              occupancyZone={occupancyZone}
+              run={run}
+              versions={versions}
+              playback={playback}
+              onSelectVersion={selectVersion}
+              onPatch={patchGraph}
+            />
+          )}
           {view === "alerts" && <AlertsView alerts={alerts} onReview={review} />}
           {view === "trace" && <TraceView run={run} />}
         </div>
@@ -244,7 +299,7 @@ function ScenariosView({
       <Card>
         <CardHeader>
           <CardTitle>Scenario pack</CardTitle>
-          <CardDescription>Appendix A, stills I01–I04, clips T01–T03. Run writes an episode, decision, optional alert, and node trace.</CardDescription>
+          <CardDescription>Appendix A, stills, clips, residual, and layout L01–L02. Gold labels assume the seed graph; live edits can change the next run (RQ2).</CardDescription>
         </CardHeader>
         <CardContent>
           <Table>
@@ -330,6 +385,14 @@ function ScenariosView({
                 <div className="mt-1">
                   limitations {Array.isArray(lastRun.world.perception.limitations) ? lastRun.world.perception.limitations.join(", ") : "none"}
                 </div>
+                <div className="mt-1">
+                  residual{" "}
+                  {residualEvents(lastRun).length
+                    ? residualEvents(lastRun)
+                        .map((e) => `${String(e.type || "event")}:${String(e.zone || "zone")}${e.healthy === false ? " unhealthy" : ""}`)
+                        .join(", ")
+                    : "none"}
+                </div>
               </div>
             )}
             <div className="font-mono text-[11px] text-muted-foreground">
@@ -345,28 +408,129 @@ function ScenariosView({
 
 function GraphView({
   graph,
+  display,
   snap,
   occupancyZone,
   run,
+  versions,
+  playback,
+  onSelectVersion,
+  onPatch,
 }: {
   graph: GraphResponse | null;
+  display: GraphResponse | null;
   snap: GraphResponse["snapshot"] | undefined;
   occupancyZone?: string | null;
   run: Run | null;
+  versions: GraphVersionMeta[];
+  playback: GraphResponse | null;
+  onSelectVersion: (version: number) => void;
+  onPatch: (body: GraphPatch) => void;
 }) {
+  const [zoneId, setZoneId] = useState("EVENT_HOLD");
   const nodes = snap?.nodes || {};
   const edges = snap?.edges || [];
+  const zoneIds = Object.keys(nodes);
+  const temporary = zoneIds.filter((id) => nodes[id]?.temporary);
   const blocked = useMemo(
     () => new Set(edges.filter((e) => e.blocked).map((e) => `${e.from}->${e.to}`)),
     [edges],
   );
+  const viewingLatest = !playback || playback.version === graph?.version;
+  const changelog = (display?.changelog?.applied as { op?: string; zone?: string; from?: string; to?: string; status?: string }[] | undefined) || [];
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center gap-3 text-xs text-muted-foreground">
-        <span className="font-mono">v{graph?.version ?? "—"}</span>
+      <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
+        <label className="flex items-center gap-2">
+          Version
+          <select
+            className="h-8 rounded-md border bg-background px-2 font-mono text-xs"
+            value={display?.version ?? ""}
+            onChange={(e) => onSelectVersion(Number(e.target.value))}
+          >
+            {versions.map((v) => (
+              <option key={v.version} value={v.version}>
+                v{v.version}
+                {v.version === graph?.version ? " live" : ""}
+              </option>
+            ))}
+          </select>
+        </label>
+        {!viewingLatest && <Badge variant="review">playback v{display?.version}</Badge>}
         {run && <span>occupancy overlay from {run.scenario.id}</span>}
       </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Live edits</CardTitle>
+          <CardDescription>
+            Patches write a new graph version. The next Run uses that snapshot. Gold labels assume the seed layout.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="flex flex-wrap gap-2">
+          <input
+            className="h-8 w-36 rounded-md border bg-background px-2 font-mono text-xs"
+            value={zoneId}
+            onChange={(e) => setZoneId(e.target.value.toUpperCase().replace(/[^A-Z0-9_]/g, "_"))}
+            aria-label="Temporary zone id"
+          />
+          <Button
+            size="sm"
+            variant="secondary"
+            disabled={!viewingLatest || !zoneId}
+            onClick={() =>
+              onPatch({
+                add_zone: { id: zoneId, type: "temporary", access_roles: ["supervisor"], temporary: true },
+              })
+            }
+          >
+            Add temporary zone
+          </Button>
+          <Button
+            size="sm"
+            variant="secondary"
+            disabled={!viewingLatest}
+            onClick={() => onPatch({ close_edge: { from: "CORRIDOR_1", to: "LOBBY" } })}
+          >
+            Close CORRIDOR_1→LOBBY
+          </Button>
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={!viewingLatest}
+            onClick={() => onPatch({ open_edge: { from: "CORRIDOR_1", to: "LOBBY" } })}
+          >
+            Open CORRIDOR_1→LOBBY
+          </Button>
+          <Button
+            size="sm"
+            variant="secondary"
+            disabled={!viewingLatest}
+            onClick={() => onPatch({ clearance: { LAB_A: "cleared" } })}
+          >
+            Clear LAB_A
+          </Button>
+          {temporary.map((id) => (
+            <Button
+              key={id}
+              size="sm"
+              variant="outline"
+              disabled={!viewingLatest}
+              onClick={() => onPatch({ remove_zone: { id } })}
+            >
+              Remove {id}
+            </Button>
+          ))}
+        </CardContent>
+      </Card>
+
+      {changelog.length > 0 && (
+        <div className="font-mono text-[11px] text-muted-foreground">
+          changelog {changelog.map((item) => item.op + (item.zone ? `:${item.zone}` : item.from ? `:${item.from}->${item.to}` : "")).join(", ")}
+        </div>
+      )}
+
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {Object.entries(nodes).map(([id, node]) => {
           const occupied = occupancyZone === id;

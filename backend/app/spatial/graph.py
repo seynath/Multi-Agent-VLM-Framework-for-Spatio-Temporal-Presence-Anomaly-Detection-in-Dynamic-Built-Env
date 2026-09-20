@@ -109,6 +109,23 @@ def apply_patch(g: nx.DiGraph, patch: dict[str, Any]) -> tuple[nx.DiGraph, dict]
                 g.nodes[zone]["status"] = status
                 log["applied"].append({"op": "clearance", "zone": zone, "status": status})
 
+    open_edge = patch.get("open_edge")
+    if open_edge:
+        u, v = open_edge["from"], open_edge["to"]
+        if g.has_edge(u, v):
+            g.edges[u, v]["blocked"] = False
+            log["applied"].append({"op": "open_edge", "from": u, "to": v})
+        if g.has_edge(v, u):
+            g.edges[v, u]["blocked"] = False
+            log["applied"].append({"op": "open_edge", "from": v, "to": u})
+
+    remove = patch.get("remove_zone")
+    if remove:
+        zid = remove["id"] if isinstance(remove, dict) else str(remove)
+        if zid in g and g.nodes[zid].get("temporary"):
+            g.remove_node(zid)
+            log["applied"].append({"op": "remove_zone", "zone": zid})
+
     return g, log
 
 

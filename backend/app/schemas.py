@@ -43,11 +43,14 @@ class GraphPatch(BaseModel):
     clearance: dict[str, str] | None = None
     add_zone: dict[str, Any] | None = None
     close_edge: dict[str, str] | None = None
+    open_edge: dict[str, str] | None = None
+    remove_zone: dict[str, str] | None = None
 
 
 class RunRequest(BaseModel):
     scenario_id: str
     adjudicator: str = "jev"
+    graph_version: int | None = None
 
 
 class ReviewRequest(BaseModel):

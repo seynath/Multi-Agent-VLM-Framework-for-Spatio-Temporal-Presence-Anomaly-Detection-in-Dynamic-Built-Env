@@ -19,5 +19,5 @@
   "residual": [{"type": "vibration", "zone": "LAB_A", "healthy": true}],
   "expected_alert": null,
   "expected_action": "no_alert",
-  "notes": "Vision occupancy on the last frame suppresses residual-only C5."
+  "notes": "Vision occupancy on the last frame suppresses residual-only C5. Residual JSON is normalized onto the event bus."
 }

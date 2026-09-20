@@ -14,5 +14,5 @@
   "residual": [{"type": "vibration", "zone": "LAB_A", "healthy": true}],
   "expected_alert": "C5_vision_residual_disagreement",
   "expected_action": "needs_review",
-  "notes": "C5 is verification, not a hidden-intruder claim."
+  "notes": "C5 is verification, not a hidden-intruder claim. Residual JSON is normalized onto the event bus."
 }
