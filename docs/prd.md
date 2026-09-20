@@ -2,7 +2,7 @@
 
 **Product:** Presence-conflict operator  
 **Type:** Research prototype (not a production access-control product)  
-**Status:** Stage 0–4 v2 (Jev kept; live graph edit + playback; human explanation rubric)  
+**Status:** Stage 0–5A v1 (Jev kept; live graph; human rubric; multi-camera sequences; Baseline 1 VAD table)  
 **Owner:** research implementation  
 **Related:** [implementation plan](presence-anomaly-implementation-plan.md), [IEEE draft](ieee-paper-first-sections.md)
 

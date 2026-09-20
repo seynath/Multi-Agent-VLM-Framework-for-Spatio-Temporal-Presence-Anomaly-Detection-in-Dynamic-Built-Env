@@ -2,15 +2,19 @@
 
 Staged delivery copied from the [implementation plan](presence-anomaly-implementation-plan.md) §7, with **repo status** attached. This is the backlog of *what we still have to build*. It is not a results table.
 
-| Stage | Intent | Status |
-|---|---|---|
-| 0 Foundations | Repo, schemas, graph, stub supervisor | **Shipped** (2026-09-20) |
-| 1 Text-only reasoning | Mock scenes, rules first, Jev on ambiguous cases, operator UI | **Shipped** (2026-09-20) — Jev **kept** (gating/cost, not held-out accuracy) |
-| 2 VLM perception | Images → structured JSON into the Stage 1 graph | **v2 shipped** (2026-09-20) — inject + YOLO boxes + crop VLM; no 50-image F1 |
-| 3 Tracking + residual fusion | Tracks over time, C5 fusion with real residual events | **v2 shipped** (2026-09-20) — clips + residual bus; no live PIR |
-| 4 Dynamic layout demo | Live graph edits, playback, operator loop polish | **v2 shipped** (2026-09-20) — edit + playback + human rubric |
-| 5 Higher-fidelity sim | Public video / cheap 3D first; Isaac Sim only if gated | **Not started** (optional) |
-| 6 Real-world pilot | Ethics-gated | **Not started** |
+
+| Stage                        | Intent                                                        | Status                                                                       |
+| ---------------------------- | ------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| 0 Foundations                | Repo, schemas, graph, stub supervisor                         | **Shipped** (2026-09-20)                                                     |
+| 1 Text-only reasoning        | Mock scenes, rules first, Jev on ambiguous cases, operator UI | **Shipped** (2026-09-20) — Jev **kept** (gating/cost, not held-out accuracy) |
+| 2 VLM perception             | Images → structured JSON into the Stage 1 graph               | **v2 shipped** (2026-09-20) — inject + YOLO boxes + crop VLM; no 50-image F1 |
+| 3 Tracking + residual fusion | Tracks over time, C5 fusion with real residual events         | **v2 shipped** (2026-09-20) — clips + residual bus; no live PIR              |
+| 4 Dynamic layout demo        | Live graph edits, playback, operator loop polish              | **v2 shipped** (2026-09-20) — edit + playback + human rubric                 |
+| 5 Higher-fidelity sim        | Public video / cheap 3D first; Isaac Sim only if gated        | **v1 shipped** (2026-09-20) — multi-cam sequences; no Isaac                  |
+| 6 Real-world pilot           | Ethics-gated                                                  | **Not started**                                                              |
+
+
+
 
 ## Stage 1 close-out (before Stage 2)
 
@@ -20,6 +24,8 @@ Staged delivery copied from the [implementation plan](presence-anomaly-implement
 - [x] Human spot-check of OpenRouter notes on S01 and S04 (zone, rule, evidence; C5 not a hidden person)
 - [x] Held-out split recorded (S11–S20); see [eval/rq1-heldout.md](eval/rq1-heldout.md)
 - [x] Keep Jev — **decision** (hard-hit skip + fail-safe on ambiguous cases). Held-out accuracy did not distinguish rules/Jev/LLM. Not an F1 claim.
+
+
 
 ## Stage 2 — next major build
 
@@ -42,13 +48,22 @@ See [eval/stage2-inject.md](eval/stage2-inject.md) and [eval/stage2-detector.md]
 - [x] Short clips, not full days (T01–T03, 4 frames; last-frame occupancy)
 - [x] Residual event bus + C5 fusion
 
+
+
 ## Stage 4
 
 - [x] Operator adds/removes a temporary zone during a session
 - [x] Graph version playback at a given tick
 - [x] Explanation rubric scores (human, not only Jev citation)
 
+
+
 ## Stage 5–6
+
+- [x] Cheap multi-camera sequences with known zone map (V01–V03) — [eval/stage5-sequences.md](eval/stage5-sequences.md)
+- [ ] Public VAD as perception stress test only (not a primary metric)
+- [ ] Isaac Sim — Appendix B gate only
+- [ ] Stage 6 ethics-gated pilot
 
 Only after 1–4. Isaac Sim requires the Appendix B gate (stable Stage 1–2, GPU time, someone to own the USD scene).
 
@@ -56,10 +71,13 @@ Only after 1–4. Isaac Sim requires the Appendix B gate (stable Stage 1–2, GP
 
 Track these on the roadmap; they are not all Stage 1 work.
 
-| ID | Question | Earliest stage |
-|---|---|---|
-| RQ1 | Does Jev beat rules-only / LLM on ambiguous cases at lower cost? | 1 close-out |
-| RQ2 | Do dynamic graph updates change decisions on the same visuals? | 4 |
-| RQ3 | Residual + vision vs vision-only for missed occupancy | 3 |
-| RQ4 | Are explanations faithful and actionable? | 1 (notes) + 4 (rubric) |
-| RQ5 | Multi-agent + policy vs generic VAD prompt | 2–4 |
+
+| ID  | Question                                                         | Earliest stage         |
+| --- | ---------------------------------------------------------------- | ---------------------- |
+| RQ1 | Does Jev beat rules-only / LLM on ambiguous cases at lower cost? | 1 close-out            |
+| RQ2 | Do dynamic graph updates change decisions on the same visuals?   | 4                      |
+| RQ3 | Residual + vision vs vision-only for missed occupancy            | 3                      |
+| RQ4 | Are explanations faithful and actionable?                        | 1 (notes) + 4 (rubric) |
+| RQ5 | Multi-agent + policy vs generic VAD prompt | 2–4 — Baseline 1 table [eval/rq5-vad-baseline.md](eval/rq5-vad-baseline.md); IEEE campus-scale RQ5 is not this table |
+
+

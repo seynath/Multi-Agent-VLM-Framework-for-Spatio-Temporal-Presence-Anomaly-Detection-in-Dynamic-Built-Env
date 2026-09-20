@@ -91,9 +91,11 @@ def _mock_perception(sc: dict) -> dict:
 def ingest(state: TickState) -> TickState:
     started = time.perf_counter()
     sc = state["scenario"]
-    if sc.get("tracks_fixture") or sc.get("clip_dir") or sc.get("perception_fixture") or sc.get("image_path"):
+    if sc.get("cameras") or sc.get("tracks_fixture") or sc.get("clip_dir") or sc.get("perception_fixture") or sc.get("image_path"):
         perception = perception_agent.perceive(sc)
-        if sc.get("tracks_fixture"):
+        if sc.get("cameras"):
+            source = "sequence"
+        elif sc.get("tracks_fixture"):
             source = "tracks_fixture"
         elif sc.get("clip_dir"):
             source = "clip"
@@ -117,6 +119,7 @@ def ingest(state: TickState) -> TickState:
                 "box_count": perception.get("box_count"),
                 "track_ids": perception.get("track_ids") or [],
                 "frame_count": perception.get("frame_count"),
+                "camera_ids": perception.get("camera_ids") or [],
             },
         )
     )
@@ -254,7 +257,11 @@ def anomaly_rules(state: TickState) -> TickState:
     evidence = [{"source": "scene", "id": f"mock:{sc['id']}"}]
     for event in residual_agent.occupancy_events(events, zone):
         evidence.append({"source": "residual", "id": f"{event['type']}:{event.get('zone') or zone}"})
-    if sc.get("clip_dir") or sc.get("tracks_fixture"):
+    if sc.get("cameras"):
+        evidence.append({"source": "vision", "id": f"sequence:{sc['id']}"})
+        for cam in sc["cameras"]:
+            evidence.append({"source": "vision", "id": f"camera:{cam.get('id')}"})
+    elif sc.get("clip_dir") or sc.get("tracks_fixture"):
         clip_name = Path(sc.get("clip_dir") or sc["id"]).name
         evidence.append({"source": "vision", "id": f"clip:{clip_name}"})
     elif sc.get("image_path"):

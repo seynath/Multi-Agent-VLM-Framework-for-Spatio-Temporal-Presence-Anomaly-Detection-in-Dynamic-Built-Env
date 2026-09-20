@@ -26,6 +26,13 @@ import { cn } from "@/lib/utils";
 type View = "scenarios" | "graph" | "alerts" | "trace";
 
 function mediaUrl(imagePath?: string, clipDir?: string) {
+  if (imagePath?.includes("/sequences/")) {
+    const parts = imagePath.split("/").filter(Boolean);
+    const name = parts.pop();
+    const camera = parts.pop();
+    const seqId = parts.pop();
+    return name && camera && seqId ? `/sequences/${seqId}/${camera}/${name}` : null;
+  }
   if (imagePath?.includes("/clips/")) {
     const parts = imagePath.split("/").filter(Boolean);
     const name = parts.pop();
@@ -320,7 +327,7 @@ function ScenariosView({
       <Card>
         <CardHeader>
           <CardTitle>Scenario pack</CardTitle>
-          <CardDescription>Appendix A, stills, clips, residual, and layout L01–L02. Gold labels assume the seed graph; live edits can change the next run (RQ2).</CardDescription>
+          <CardDescription>Appendix A, stills, clips, residual, layout L01–L02, and multi-camera sequences V01–V03. Gold labels assume the seed graph; live edits can change the next run (RQ2).</CardDescription>
         </CardHeader>
         <CardContent>
           <Table>
@@ -345,7 +352,13 @@ function ScenariosView({
                       </button>
                       <div className="text-[11px] text-muted-foreground">
                         {s.time} · {s.role}
-                        {s.clip_dir ? " · clip" : s.image_path ? " · still" : ""}
+                        {s.cameras?.length
+                          ? ` · sequence · ${s.cameras.length} cameras`
+                          : s.clip_dir
+                            ? " · clip"
+                            : s.image_path
+                              ? " · still"
+                              : ""}
                       </div>
                     </TableCell>
                     <TableCell>
@@ -400,7 +413,9 @@ function ScenariosView({
                   people {peopleCount(lastRun) ?? "—"} · boxes {String(lastRun.world.perception.box_count ?? "—")} · frames{" "}
                   {String(lastRun.world.perception.frame_count ?? "—")} · tracks {trackIdList(lastRun).join(", ") || "—"}{" "}
                   · mode {String(lastRun.world.perception.perception_mode || "—")} · camera{" "}
-                  {String(lastRun.world.perception.camera_id || "—")}
+                  {Array.isArray(lastRun.world.perception.camera_ids) && lastRun.world.perception.camera_ids.length
+                    ? (lastRun.world.perception.camera_ids as unknown[]).map(String).join(", ")
+                    : String(lastRun.world.perception.camera_id || "—")}
                 </div>
                 <div className="mt-1 text-foreground">{String(lastRun.world.perception.scene_summary || "")}</div>
                 <div className="mt-1">

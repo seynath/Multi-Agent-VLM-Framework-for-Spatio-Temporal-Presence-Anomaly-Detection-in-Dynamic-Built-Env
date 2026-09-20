@@ -89,25 +89,36 @@ def _parse_json(raw: str) -> dict | None:
             return None
 
 
-def apply_calibration(perception: dict[str, Any], camera_id: str | None = None) -> dict[str, Any]:
+def apply_calibration(
+    perception: dict[str, Any],
+    camera_id: str | None = None,
+    *,
+    stamp_people: bool = True,
+) -> dict[str, Any]:
     cam = camera_id or perception.get("camera_id") or "cam_unknown"
     perception["camera_id"] = cam
     zone = zone_for_camera(cam)
-    if zone:
+    if stamp_people and zone:
         for person in perception.get("people") or []:
             if isinstance(person, dict):
                 person["zone_guess"] = zone
     return perception
 
 
-def validate_perception(payload: dict[str, Any], camera_id: str | None, timestamp: str | None) -> dict[str, Any]:
+def validate_perception(
+    payload: dict[str, Any],
+    camera_id: str | None,
+    timestamp: str | None,
+    *,
+    stamp_people: bool = True,
+) -> dict[str, Any]:
     cleaned = _strip_identity(payload)
     if timestamp and not cleaned.get("timestamp"):
         cleaned["timestamp"] = timestamp
     if camera_id:
         cleaned["camera_id"] = camera_id
     model = PerceptionOutput.model_validate(cleaned)
-    return apply_calibration(model.model_dump(), camera_id or model.camera_id)
+    return apply_calibration(model.model_dump(), camera_id or model.camera_id, stamp_people=stamp_people)
 
 
 def resolve_image_path(image_path: str) -> Path:
@@ -347,9 +358,89 @@ def perceive_clip(scenario: dict[str, Any]) -> dict[str, Any]:
         return _with_mode(out, mode, 0)
 
 
+def _per_camera_scenario(scenario: dict[str, Any], cam: dict[str, Any]) -> dict[str, Any]:
+    sub = {k: v for k, v in scenario.items() if k != "cameras"}
+    sub["camera_id"] = cam["id"]
+    if cam.get("tracks_fixture"):
+        sub["tracks_fixture"] = cam["tracks_fixture"]
+        sub.pop("clip_dir", None)
+    elif cam.get("clip_dir"):
+        sub["clip_dir"] = cam["clip_dir"]
+        sub.pop("tracks_fixture", None)
+    else:
+        raise ValueError(f"camera {cam.get('id')} has neither tracks_fixture nor clip_dir")
+    sub.pop("image_path", None)
+    return sub
+
+
+def perceive_sequence(scenario: dict[str, Any]) -> dict[str, Any]:
+    """Last-frame occupancy per camera, zones from cameras.yaml. Jev never sees the images."""
+    cameras = scenario.get("cameras") or []
+    if not cameras:
+        raise ValueError("sequence has no cameras")
+    timestamp = scenario.get("time")
+    people: list[dict[str, Any]] = []
+    track_ids: list[str] = []
+    limitations = ["last_frame_occupancy", "sequence"]
+    frame_count = 0
+    occupied_cam: str | None = None
+    camera_ids: list[str] = []
+    for cam in cameras:
+        cam_id = str(cam["id"])
+        camera_ids.append(cam_id)
+        out = perceive_clip(_per_camera_scenario(scenario, cam))
+        frame_count = max(frame_count, int(out.get("frame_count") or 0))
+        for item in out.get("limitations") or []:
+            if item not in limitations:
+                limitations.append(item)
+        zone = zone_for_camera(cam_id)
+        cam_people = list(out.get("people") or [])
+        if cam_people and occupied_cam is None:
+            occupied_cam = cam_id
+        for person in cam_people:
+            pid = person.get("local_id") or "p"
+            person["local_id"] = f"{cam_id}:{pid}"
+            if zone:
+                person["zone_guess"] = zone
+            attrs = dict(person.get("attributes") or {})
+            attrs["camera_id"] = cam_id
+            person["attributes"] = attrs
+            people.append(person)
+        for tid in out.get("track_ids") or []:
+            track_ids.append(f"{cam_id}:{tid}")
+    primary = occupied_cam or camera_ids[0]
+    payload = {
+        "camera_id": primary,
+        "timestamp": timestamp or "12:00",
+        "people": people,
+        "scene_summary": (
+            f"{len(people)} track(s) across {len(cameras)} cameras, last of {frame_count} frames."
+            if people
+            else f"No tracks across {len(cameras)} cameras, last of {frame_count} frames."
+        ),
+        "confidence": 1.0,
+        "limitations": limitations,
+        "track_ids": track_ids,
+        "frame_count": frame_count,
+        "camera_ids": camera_ids,
+    }
+    try:
+        out = validate_perception(payload, primary, timestamp, stamp_people=False)
+        out["camera_ids"] = camera_ids
+        return _with_mode(out, "sequence", len(people))
+    except Exception as exc:  # noqa: BLE001
+        log.warning("perception_sequence_invalid", error=str(exc))
+        failed = fail_safe(primary, timestamp, f"invalid_sequence:{exc}")
+        failed["frame_count"] = frame_count
+        failed["camera_ids"] = camera_ids
+        return _with_mode(failed, "sequence", 0)
+
+
 def perceive(scenario: dict[str, Any]) -> dict[str, Any]:
     camera_id = scenario.get("camera_id")
     timestamp = scenario.get("time")
+    if scenario.get("cameras"):
+        return perceive_sequence(scenario)
     if scenario.get("tracks_fixture") or scenario.get("clip_dir"):
         return perceive_clip(scenario)
     fixture = scenario.get("perception_fixture")
@@ -363,7 +454,7 @@ def perceive(scenario: dict[str, Any]) -> dict[str, Any]:
             timestamp=timestamp,
             mode=resolve_mode(scenario),
         )
-    raise ValueError("scenario has neither perception_fixture, tracks_fixture/clip_dir, nor image_path")
+    raise ValueError("scenario has neither cameras, perception_fixture, tracks_fixture/clip_dir, nor image_path")
 
 
 def _call_vlm(

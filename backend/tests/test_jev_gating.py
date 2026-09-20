@@ -28,6 +28,8 @@ HARD_HITS = {
     "R03_zone_cleared_occupied",
     "L01_legal_corridor_to_lobby",
     "L02_authorized_lab_open_layout",
+    "V01_sequence_after_hours_lab",
+    "V03_sequence_corridor_to_lobby",
 }
 
 JEV_ELIGIBLE = {
@@ -37,6 +39,7 @@ JEV_ELIGIBLE = {
     "I02_image_residual_empty",
     "T02_clip_empty_residual",
     "R01_door_opened_empty",
+    "V02_sequence_empty_residual",
 }
 
 

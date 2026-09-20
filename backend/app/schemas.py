@@ -23,6 +23,7 @@ class PerceptionOutput(BaseModel):
     box_count: int | None = None
     track_ids: list[str] = Field(default_factory=list)
     frame_count: int | None = None
+    camera_ids: list[str] = Field(default_factory=list)
 
 
 class EvidenceItem(BaseModel):

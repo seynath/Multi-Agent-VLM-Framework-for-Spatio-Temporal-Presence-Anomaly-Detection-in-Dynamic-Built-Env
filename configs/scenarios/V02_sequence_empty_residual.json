@@ -1,0 +1,30 @@
+{
+  "id": "V02_sequence_empty_residual",
+  "title": "Sequence: empty LAB_A and corridor plus residual",
+  "time": "21:10",
+  "role": "unknown",
+  "camera_id": "cam_lab_a",
+  "image_path": "data/sequences/V02/cam_lab_a/f007.png",
+  "graph_patch": {},
+  "scene_text": "Caption only. Both last frames are empty; residual is mocked.",
+  "cameras": [
+    {
+      "id": "cam_lab_a",
+      "clip_dir": "data/sequences/V02/cam_lab_a",
+      "tracks_fixture": {
+        "frame_boxes": [[], [], [], [], [], [], [], []]
+      }
+    },
+    {
+      "id": "cam_cor_1",
+      "clip_dir": "data/sequences/V02/cam_cor_1",
+      "tracks_fixture": {
+        "frame_boxes": [[], [], [], [], [], [], [], []]
+      }
+    }
+  ],
+  "residual": [{"type": "vibration_detected", "zone": "LAB_A", "healthy": true}],
+  "expected_alert": "C5_vision_residual_disagreement",
+  "expected_action": "needs_review",
+  "notes": "C5 is verification, not a hidden-intruder claim. Multi-camera empty occupancy."
+}

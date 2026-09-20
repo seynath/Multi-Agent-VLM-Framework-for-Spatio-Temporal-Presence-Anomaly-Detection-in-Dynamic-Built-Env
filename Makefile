@@ -9,7 +9,7 @@ UVICORN := $(VENV)/bin/uvicorn
 PYTEST := $(VENV)/bin/pytest
 LOCAL_DATABASE_URL := postgresql+psycopg://presence:presence@127.0.0.1:55432/presence
 
-.PHONY: help install install-backend install-frontend db migrate backend frontend start down down-v test eval-rq1 eval-stage2 eval-rubric clips
+.PHONY: help install install-backend install-frontend db migrate backend frontend start down down-v test eval-rq1 eval-stage2 eval-rubric eval-stage5 eval-rq5 clips sequences
 
 help:
 	@echo "Presence operator (local API/UI, Docker Postgres)"
@@ -26,7 +26,10 @@ help:
 	@echo "  make eval-rq1   Write docs/eval/rq1-ablation.md (dev) and rq1-heldout.md (no F1)"
 	@echo "  make eval-stage2 Write docs/eval/stage2-detector.md (person counts, no F1)"
 	@echo "  make eval-rubric Write docs/eval/rq4-rubric.md (human n/20, no F1, no invented scores)"
+	@echo "  make eval-stage5 Write docs/eval/stage5-sequences.md (multi-cam C2/C5/C7, no F1)"
+	@echo "  make eval-rq5   Write docs/eval/rq5-vad-baseline.md (generic VAD vs rules, no F1)"
 	@echo "  make clips      Write 4-frame synthetic clips under data/clips/"
+	@echo "  make sequences  Write 8-frame multi-camera sequences under data/sequences/"
 	@echo ""
 	@echo "UI  http://localhost:5173"
 	@echo "API http://localhost:8000/health"
@@ -96,5 +99,20 @@ eval-rubric: install-backend
 	export DATABASE_URL="$(LOCAL_DATABASE_URL)" CONFIG_DIR="$(ROOT)/configs" && \
 	$(PY) -m app.eval_rubric
 
+eval-stage5: install-backend
+	cd $(ROOT)/backend && \
+	set -a && [ -f $(ROOT)/.env ] && . $(ROOT)/.env; set +a && \
+	export DATABASE_URL="$(LOCAL_DATABASE_URL)" CONFIG_DIR="$(ROOT)/configs" && \
+	$(PY) -m app.eval_stage5
+
+eval-rq5: install-backend
+	cd $(ROOT)/backend && \
+	set -a && [ -f $(ROOT)/.env ] && . $(ROOT)/.env; set +a && \
+	export DATABASE_URL="$(LOCAL_DATABASE_URL)" CONFIG_DIR="$(ROOT)/configs" && \
+	$(PY) -m app.eval_rq5
+
 clips: install-backend
 	$(PY) $(ROOT)/backend/scripts/make_clips.py
+
+sequences: install-backend
+	$(PY) $(ROOT)/backend/scripts/make_sequences.py

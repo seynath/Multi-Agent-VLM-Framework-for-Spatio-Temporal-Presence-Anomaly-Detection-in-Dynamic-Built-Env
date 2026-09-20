@@ -9,7 +9,26 @@ The research claims and staged design stay in the [implementation plan](presence
 ### Planned next (see [status](status.md))
 
 - Webcam / 50-image count eval (optional Stage 2 leftovers)
-- Stage 5A cheap high-fidelity sim (Isaac only if Appendix B)
+- Isaac Sim only if Appendix B; Stage 6 ethics-gated
+
+## [0.11.0] — 2026-09-20
+
+Baseline 1 generic VAD prompt (repo RQ5).
+
+### Added
+
+- Eval-only `vad_baseline`: `scene_text` → unusual/not; no policy, graph, or C1–C7
+- `make eval-rq5` writes [eval/rq5-vad-baseline.md](eval/rq5-vad-baseline.md) on frozen S01–S20 (not F1; not IEEE campus-scale RQ5)
+
+## [0.10.0] — 2026-09-20
+
+Stage 5A v1 multi-camera sequence ingest.
+
+### Added
+
+- `cameras[]` sequence ingest: last-frame occupancy per camera, zones from `cameras.yaml`
+- Scenarios V01–V03 (C2 / C5 / C7 after `close_edge`); synthetic 8-frame stick figures, no public VAD metric
+- `make eval-stage5` writes [eval/stage5-sequences.md](eval/stage5-sequences.md) (not F1)
 
 ## [0.9.0] — 2026-09-20
 

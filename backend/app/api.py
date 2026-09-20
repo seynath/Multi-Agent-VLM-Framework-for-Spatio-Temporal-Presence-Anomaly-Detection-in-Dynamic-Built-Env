@@ -17,6 +17,7 @@ from app.spatial.graph import apply_patch, from_snapshot, snapshot
 router = APIRouter()
 STILLS_DIR = ROOT / "data" / "stills"
 CLIPS_DIR = ROOT / "data" / "clips"
+SEQUENCES_DIR = ROOT / "data" / "sequences"
 
 
 @router.get("/health")
@@ -47,6 +48,21 @@ def get_clip_frame(clip_id: str, name: str):
     path = (folder / name).resolve()
     if not str(path).startswith(str(folder)) or not path.is_file():
         raise HTTPException(404, "clip frame not found")
+    return FileResponse(path)
+
+
+@router.get("/sequences/{seq_id}/{camera}/{name}")
+def get_sequence_frame(seq_id: str, camera: str, name: str):
+    for part in (seq_id, camera, name):
+        if "/" in part or "\\" in part or part.startswith(".") or not part:
+            raise HTTPException(400, "invalid sequence path")
+    folder = (SEQUENCES_DIR / seq_id / camera).resolve()
+    root = SEQUENCES_DIR.resolve()
+    if not str(folder).startswith(str(root)):
+        raise HTTPException(400, "invalid sequence path")
+    path = (folder / name).resolve()
+    if not str(path).startswith(str(folder)) or not path.is_file():
+        raise HTTPException(404, "sequence frame not found")
     return FileResponse(path)
 
 

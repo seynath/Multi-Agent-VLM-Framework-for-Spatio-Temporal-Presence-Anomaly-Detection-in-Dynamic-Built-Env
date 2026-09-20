@@ -24,6 +24,7 @@ export type Scenario = {
   camera_id?: string;
   image_path?: string;
   clip_dir?: string;
+  cameras?: { id: string; clip_dir?: string }[];
 };
 
 export type Alert = {

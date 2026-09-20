@@ -1,6 +1,6 @@
 # Presence-conflict operator
 
-Mocked scenes, stills, and 4-frame clips into a versioned zone graph. Deterministic policy first; Jev kept on ambiguous cases (gating/cost, not held-out accuracy). OpenRouter explanations. Operator UI. No live cameras, no MinIO, no face recognition.
+Mocked scenes, stills, 4-frame clips, and 8-frame multi-camera sequences into a versioned zone graph. Deterministic policy first; Jev kept on ambiguous cases (gating/cost, not held-out accuracy). OpenRouter explanations. Operator UI. No live cameras, no MinIO, no face recognition.
 
 Postgres 18 runs in Docker. The API and operator UI run on the host.
 
@@ -18,6 +18,8 @@ Postgres 18 runs in Docker. The API and operator UI run on the host.
 | [docs/eval/stage2-detector.md](docs/eval/stage2-detector.md) | YOLO vs VLM person counts on synthetic stills (not F1) |
 | [docs/eval/stage4-layout.md](docs/eval/stage4-layout.md) | RQ2 same occupancy, different graph version (not F1) |
 | [docs/eval/rq4-rubric.md](docs/eval/rq4-rubric.md) | RQ4 human 1–5 scores n/20 (citation auxiliary, not F1) |
+| [docs/eval/stage5-sequences.md](docs/eval/stage5-sequences.md) | Stage 5A multi-cam sequences C2/C5/C7 (not F1, not public VAD) |
+| [docs/eval/rq5-vad-baseline.md](docs/eval/rq5-vad-baseline.md) | Baseline 1 generic VAD prompt vs rules on S01–S20 (not F1) |
 | [docs/presence-anomaly-implementation-plan.md](docs/presence-anomaly-implementation-plan.md) | Technical design and stage exit criteria |
 
 ## Run
@@ -43,7 +45,7 @@ make frontend   # terminal 2
 
 `make help` lists all targets. `make down` stops Postgres and keeps data.
 
-Open the operator console, run S01–S05 (mock), I01–I04 (stills), T01–T03 (clips), R01–R03 (residual), and L01–L02 (layout). On Live graph, close CORRIDOR_1→LOBBY then re-run L01 (C7) or clear LAB_A then re-run L02 (C4). Gold labels assume the seed layout. Inspect version playback, score the last-run note on the five 1–5 rubric axes (citation-check is auxiliary), dismiss an alert, and open the trace.
+Open the operator console, run S01–S05 (mock), I01–I04 (stills), T01–T03 (clips), R01–R03 (residual), L01–L02 (layout), and V01–V03 (multi-camera sequences). On Live graph, close CORRIDOR_1→LOBBY then re-run L01 or V03 (C7) or clear LAB_A then re-run L02 (C4). Gold labels assume the seed layout. Inspect version playback, score the last-run note on the five 1–5 rubric axes (citation-check is auxiliary), dismiss an alert, and open the trace.
 
 ## Keys
 
@@ -66,4 +68,6 @@ make test
 make eval-rq1
 make eval-stage2
 make eval-rubric
+make eval-stage5
+make eval-rq5
 ```

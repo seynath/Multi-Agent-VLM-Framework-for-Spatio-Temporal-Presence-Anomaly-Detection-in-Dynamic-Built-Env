@@ -1,0 +1,39 @@
+{
+  "id": "V01_sequence_after_hours_lab",
+  "title": "Sequence: after-hours LAB_A (cam_lab_a occupied, corridor empty)",
+  "time": "21:20",
+  "role": "staff_lab",
+  "camera_id": "cam_lab_a",
+  "image_path": "data/sequences/V01/cam_lab_a/f007.png",
+  "graph_patch": {},
+  "scene_text": "Caption only. Occupancy is last-frame tracks per camera, not this string.",
+  "cameras": [
+    {
+      "id": "cam_lab_a",
+      "clip_dir": "data/sequences/V01/cam_lab_a",
+      "tracks_fixture": {
+        "frame_boxes": [
+          [{"xyxy": [208, 118, 352, 318], "conf": 0.9}],
+          [{"xyxy": [220, 118, 364, 318], "conf": 0.9}],
+          [{"xyxy": [232, 118, 376, 318], "conf": 0.9}],
+          [{"xyxy": [244, 118, 388, 318], "conf": 0.9}],
+          [{"xyxy": [256, 118, 400, 318], "conf": 0.9}],
+          [{"xyxy": [268, 118, 412, 318], "conf": 0.9}],
+          [{"xyxy": [280, 118, 424, 318], "conf": 0.9}],
+          [{"xyxy": [292, 118, 436, 318], "conf": 0.9}]
+        ]
+      }
+    },
+    {
+      "id": "cam_cor_1",
+      "clip_dir": "data/sequences/V01/cam_cor_1",
+      "tracks_fixture": {
+        "frame_boxes": [[], [], [], [], [], [], [], []]
+      }
+    }
+  ],
+  "residual": [],
+  "expected_alert": "C2_schedule_presence",
+  "expected_action": "alert",
+  "notes": "Eight frames, two cameras. Last-frame occupancy in LAB_A. Jev skipped (hard hit). Not public VAD."
+}
