@@ -2,6 +2,8 @@ from typing import Any
 
 from pydantic import BaseModel, Field
 
+from app.rubric import RubricRequest as RubricRequest  # noqa: F401 — re-export
+
 
 class PersonObservation(BaseModel):
     local_id: str

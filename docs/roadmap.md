@@ -8,7 +8,7 @@ Staged delivery copied from the [implementation plan](presence-anomaly-implement
 | 1 Text-only reasoning | Mock scenes, rules first, Jev on ambiguous cases, operator UI | **Shipped** (2026-09-20) — Jev **kept** (gating/cost, not held-out accuracy) |
 | 2 VLM perception | Images → structured JSON into the Stage 1 graph | **v2 shipped** (2026-09-20) — inject + YOLO boxes + crop VLM; no 50-image F1 |
 | 3 Tracking + residual fusion | Tracks over time, C5 fusion with real residual events | **v2 shipped** (2026-09-20) — clips + residual bus; no live PIR |
-| 4 Dynamic layout demo | Live graph edits, playback, operator loop polish | **v1 shipped** (2026-09-20) — edit + playback; rubric not started |
+| 4 Dynamic layout demo | Live graph edits, playback, operator loop polish | **v2 shipped** (2026-09-20) — edit + playback + human rubric |
 | 5 Higher-fidelity sim | Public video / cheap 3D first; Isaac Sim only if gated | **Not started** (optional) |
 | 6 Real-world pilot | Ethics-gated | **Not started** |
 
@@ -46,7 +46,7 @@ See [eval/stage2-inject.md](eval/stage2-inject.md) and [eval/stage2-detector.md]
 
 - [x] Operator adds/removes a temporary zone during a session
 - [x] Graph version playback at a given tick
-- [ ] Explanation rubric scores (human, not only Jev citation)
+- [x] Explanation rubric scores (human, not only Jev citation)
 
 ## Stage 5–6
 

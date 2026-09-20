@@ -8,7 +8,18 @@ The research claims and staged design stay in the [implementation plan](presence
 
 ### Planned next (see [status](status.md))
 
-- Explanation rubric scores (human, not only Jev citation)
+- Webcam / 50-image count eval (optional Stage 2 leftovers)
+- Stage 5A cheap high-fidelity sim (Isaac only if Appendix B)
+
+## [0.9.0] — 2026-09-20
+
+Stage 4 v2 human explanation rubric (RQ4).
+
+### Added
+
+- `decisions.rubric` JSONB; `POST /runs/{id}/rubric` stores five 1–5 axes without changing action or citation
+- Last-run operator scoring UI; Jev citation-check labeled **auxiliary**
+- Calibration pack S01–S20; `make eval-rubric` writes [eval/rq4-rubric.md](eval/rq4-rubric.md) (n/20, means only if n>0, not F1)
 
 ## [0.8.0] — 2026-09-20
 

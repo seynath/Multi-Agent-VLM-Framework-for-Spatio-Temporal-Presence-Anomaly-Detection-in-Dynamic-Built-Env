@@ -10,7 +10,8 @@ from app.db import get_db
 from app.logging import log
 from app.models import Alert, Decision, Episode, GraphVersion, Trace, WorldState
 from app.scenarios import get_scenario, load_scenarios, seed_graph
-from app.schemas import AdjudicatorRequest, GraphPatch, ReviewRequest, RunRequest
+from app.rubric import persist_payload
+from app.schemas import AdjudicatorRequest, GraphPatch, ReviewRequest, RubricRequest, RunRequest
 from app.spatial.graph import apply_patch, from_snapshot, snapshot
 
 router = APIRouter()
@@ -220,6 +221,27 @@ def rerun_adjudicator(run_id: UUID, body: AdjudicatorRequest, db: Session = Depe
     return start_run(RunRequest(scenario_id=episode.scenario_id, adjudicator=body.adjudicator), db)
 
 
+@router.post("/runs/{run_id}/rubric")
+def score_rubric(run_id: UUID, body: RubricRequest, db: Session = Depends(get_db)):
+    episode = db.query(Episode).filter(Episode.id == run_id).first()
+    if not episode:
+        raise HTTPException(404, "run not found")
+    decision = db.query(Decision).filter(Decision.episode_id == run_id).first()
+    if not decision:
+        raise HTTPException(404, "decision not found")
+    action_before = decision.action
+    citation_before = dict(decision.citation or {})
+    try:
+        decision.rubric = persist_payload(body.model_dump())
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
+    db.commit()
+    db.refresh(decision)
+    if decision.action != action_before or dict(decision.citation or {}) != citation_before:
+        raise HTTPException(500, "rubric must not mutate action or citation")
+    return _run_payload(db, run_id)
+
+
 @router.get("/alerts")
 def list_alerts(db: Session = Depends(get_db)):
     rows = db.query(Alert).order_by(Alert.created_at.desc()).limit(100).all()
@@ -281,6 +303,7 @@ def _run_payload(db: Session, run_id: UUID) -> dict:
             "explanation": decision.explanation if decision else "",
             "citation": decision.citation if decision else {},
             "evidence": decision.evidence if decision else [],
+            "rubric": decision.rubric if decision else None,
             "expected_alert": scenario.get("expected_alert") if scenario else None,
             "match": (
                 (decision.conflict_type == scenario.get("expected_alert"))

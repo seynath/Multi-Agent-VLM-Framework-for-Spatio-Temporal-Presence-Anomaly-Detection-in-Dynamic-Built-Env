@@ -3,7 +3,7 @@
 Living snapshot. Update the date whenever the “Now” column changes.
 
 **As of:** 2026-09-20  
-**Current stage:** Stage 4 v1 (live graph edit + playback); explanation rubric not started  
+**Current stage:** Stage 4 v2 (human explanation rubric)  
 **How to run:** `make start` → UI http://localhost:5173 · API http://localhost:8000/health
 
 | Lane | Meaning |
@@ -20,15 +20,16 @@ Living snapshot. Update the date whenever the “Now” column changes.
 - **Jev kept** as an operator decision (gating + fail-safe), not because held-out accuracy beat rules. No F1.
 - Suite A frozen **dev S01–S10** / **held-out S11–S20**
 - Stage 4 v1: live graph patches, version playback, L01/L02 RQ2 before/after — [eval/stage4-layout.md](eval/stage4-layout.md)
+- Stage 4 v2: human 1–5 explanation rubric (RQ4); Jev citation-check is auxiliary — [eval/rq4-rubric.md](eval/rq4-rubric.md)
 
 ## Now
 
-Explanation rubric scores (human, not only Jev citation).
+- Webcam / 50-image count eval (optional Stage 2 leftovers)
+- Stage 5A cheap high-fidelity sim (Isaac only if Appendix B)
 
 ## Next
 
-- Webcam / 50-image count eval (optional Stage 2 leftovers)
-- Stage 5 cheap high-fidelity sim (Isaac only if Appendix B)
+Ethics-gated Stage 6 pilot. Do not start Isaac Sim until Appendix B.
 
 ## Later
 

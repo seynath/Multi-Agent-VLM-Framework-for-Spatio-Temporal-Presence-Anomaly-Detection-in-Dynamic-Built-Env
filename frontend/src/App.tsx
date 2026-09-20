@@ -20,7 +20,7 @@ import {
 import { Sidebar, SidebarHeader, SidebarItem, SidebarNav } from "@/components/ui/sidebar";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { api, type Alert, type GraphPatch, type GraphResponse, type GraphVersionMeta, type Run, type Scenario } from "@/lib/api";
+import { api, type Alert, type GraphPatch, type GraphResponse, type GraphVersionMeta, type Rubric, type Run, type Scenario } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
 type View = "scenarios" | "graph" | "alerts" | "trace";
@@ -63,6 +63,14 @@ function actionVariant(action: string | null | undefined) {
   if (action === "no_alert") return "ok" as const;
   return "default" as const;
 }
+
+const RUBRIC_AXES: { id: keyof Omit<Rubric, "notes" | "scored_at">; label: string }[] = [
+  { id: "zone_time", label: "Zone and time" },
+  { id: "rule", label: "Rule" },
+  { id: "evidence", label: "Evidence IDs" },
+  { id: "identity", label: "No invented identity" },
+  { id: "action", label: "Next action" },
+];
 
 export default function App() {
   const [view, setView] = useState<View>("scenarios");
@@ -113,6 +121,16 @@ export default function App() {
       setError(err instanceof Error ? err.message : String(err));
     } finally {
       setRunningId(null);
+    }
+  }
+
+  async function saveRubric(runId: string, body: Omit<Rubric, "scored_at">) {
+    setError(null);
+    try {
+      const result = await api.saveRubric(runId, body);
+      setRun(result);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
     }
   }
 
@@ -236,6 +254,7 @@ export default function App() {
               lastRun={run}
               onRun={runScenario}
               onDetail={setDetail}
+              onSaveRubric={saveRubric}
             />
           )}
           {view === "graph" && (
@@ -287,12 +306,14 @@ function ScenariosView({
   lastRun,
   onRun,
   onDetail,
+  onSaveRubric,
 }: {
   scenarios: Scenario[];
   runningId: string | null;
   lastRun: Run | null;
   onRun: (id: string) => void;
   onDetail: (s: Scenario) => void;
+  onSaveRubric: (runId: string, body: Omit<Rubric, "scored_at">) => Promise<void> | void;
 }) {
   return (
     <div className="space-y-4">
@@ -396,12 +417,114 @@ function ScenariosView({
               </div>
             )}
             <div className="font-mono text-[11px] text-muted-foreground">
-              evidence {(lastRun.decision.evidence || []).map((e) => e.id).join(", ") || "none"} · citation{" "}
-              {String(lastRun.decision.citation?.label || "n/a")}
+              evidence {(lastRun.decision.evidence || []).map((e) => e.id).join(", ") || "none"}
             </div>
+            <div className="rounded-md border bg-secondary/40 p-3 text-xs">
+              <div className="font-medium">Citation-check (auxiliary)</div>
+              <div className="mt-1 text-muted-foreground">
+                {String(lastRun.decision.citation?.label || "n/a")}
+                {lastRun.decision.citation?.invents_identity != null
+                  ? ` · invents_identity ${String(lastRun.decision.citation.invents_identity)}`
+                  : ""}
+                . Does not replace the human 1–5 score and cannot change the decision.
+              </div>
+            </div>
+            <RubricForm run={lastRun} onSave={onSaveRubric} />
           </CardContent>
         </Card>
       )}
+    </div>
+  );
+}
+
+function RubricForm({
+  run,
+  onSave,
+}: {
+  run: Run;
+  onSave: (runId: string, body: Omit<Rubric, "scored_at">) => Promise<void> | void;
+}) {
+  const saved = run.decision?.rubric;
+  const [draft, setDraft] = useState<Partial<Rubric>>(() => saved ?? {});
+  const [notes, setNotes] = useState(saved?.notes ?? "");
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    setDraft(run.decision?.rubric ?? {});
+    setNotes(run.decision?.rubric?.notes ?? "");
+  }, [run.id, run.decision?.rubric]);
+
+  const ready = RUBRIC_AXES.every((axis) => {
+    const value = draft[axis.id];
+    return typeof value === "number" && value >= 1 && value <= 5;
+  });
+  const mean = ready
+    ? (RUBRIC_AXES.reduce((sum, axis) => sum + Number(draft[axis.id]), 0) / RUBRIC_AXES.length).toFixed(2)
+    : null;
+
+  return (
+    <div className="space-y-3 rounded-md border p-3">
+      <div>
+        <div className="text-sm font-medium">Explanation rubric</div>
+        <p className="text-[11px] text-muted-foreground">
+          Human 1–5 scores. Citation-check above is auxiliary. Mean is display-only, not a paper metric.
+        </p>
+      </div>
+      <div className="grid gap-2 sm:grid-cols-2">
+        {RUBRIC_AXES.map((axis) => (
+          <label key={axis.id} className="flex items-center justify-between gap-2 text-xs">
+            <span>{axis.label}</span>
+            <select
+              className="h-8 w-16 rounded-md border bg-background px-2 font-mono"
+              value={draft[axis.id] ?? ""}
+              onChange={(event) => {
+                const next = event.target.value ? Number(event.target.value) : undefined;
+                setDraft((prev) => ({ ...prev, [axis.id]: next }));
+              }}
+            >
+              <option value="">—</option>
+              {[1, 2, 3, 4, 5].map((n) => (
+                <option key={n} value={n}>
+                  {n}
+                </option>
+              ))}
+            </select>
+          </label>
+        ))}
+      </div>
+      <textarea
+        className="min-h-16 w-full rounded-md border bg-background px-2 py-1 text-xs"
+        placeholder="Optional notes"
+        value={notes}
+        onChange={(event) => setNotes(event.target.value)}
+      />
+      <div className="flex items-center justify-between gap-2">
+        <span className="font-mono text-[11px] text-muted-foreground">
+          mean {mean ?? "—"} {saved?.scored_at ? `· saved ${saved.scored_at}` : ""}
+        </span>
+        <Button
+          size="sm"
+          disabled={!ready || saving}
+          onClick={async () => {
+            if (!ready) return;
+            setSaving(true);
+            try {
+              await onSave(run.id, {
+                zone_time: Number(draft.zone_time),
+                rule: Number(draft.rule),
+                evidence: Number(draft.evidence),
+                identity: Number(draft.identity),
+                action: Number(draft.action),
+                notes,
+              });
+            } finally {
+              setSaving(false);
+            }
+          }}
+        >
+          {saving ? "Saving" : "Save rubric"}
+        </Button>
+      </div>
     </div>
   );
 }

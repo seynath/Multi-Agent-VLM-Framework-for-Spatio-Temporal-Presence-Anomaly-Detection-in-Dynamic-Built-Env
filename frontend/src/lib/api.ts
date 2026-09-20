@@ -45,6 +45,16 @@ export type Trace = {
   output: Record<string, unknown>;
 };
 
+export type Rubric = {
+  zone_time: number;
+  rule: number;
+  evidence: number;
+  identity: number;
+  action: number;
+  notes?: string;
+  scored_at?: string;
+};
+
 export type Run = {
   id: string;
   scenario: Scenario;
@@ -60,6 +70,7 @@ export type Run = {
     explanation: string;
     citation: Record<string, unknown>;
     evidence: { source: string; id: string }[];
+    rubric: Rubric | null;
     expected_alert: string | null;
     match: boolean | null;
   } | null;
@@ -126,4 +137,6 @@ export const api = {
   alerts: () => req<Alert[]>("/alerts"),
   reviewAlert: (id: string, review: "accept" | "dismiss") =>
     req<Alert>(`/alerts/${id}/review`, { method: "POST", body: JSON.stringify({ review }) }),
+  saveRubric: (runId: string, body: Omit<Rubric, "scored_at">) =>
+    req<Run>(`/runs/${runId}/rubric`, { method: "POST", body: JSON.stringify(body) }),
 };

@@ -9,7 +9,7 @@ UVICORN := $(VENV)/bin/uvicorn
 PYTEST := $(VENV)/bin/pytest
 LOCAL_DATABASE_URL := postgresql+psycopg://presence:presence@127.0.0.1:55432/presence
 
-.PHONY: help install install-backend install-frontend db migrate backend frontend start down down-v test eval-rq1 eval-stage2 clips
+.PHONY: help install install-backend install-frontend db migrate backend frontend start down down-v test eval-rq1 eval-stage2 eval-rubric clips
 
 help:
 	@echo "Presence operator (local API/UI, Docker Postgres)"
@@ -25,6 +25,7 @@ help:
 	@echo "  make test       Run backend pytest"
 	@echo "  make eval-rq1   Write docs/eval/rq1-ablation.md (dev) and rq1-heldout.md (no F1)"
 	@echo "  make eval-stage2 Write docs/eval/stage2-detector.md (person counts, no F1)"
+	@echo "  make eval-rubric Write docs/eval/rq4-rubric.md (human n/20, no F1, no invented scores)"
 	@echo "  make clips      Write 4-frame synthetic clips under data/clips/"
 	@echo ""
 	@echo "UI  http://localhost:5173"
@@ -88,6 +89,12 @@ eval-stage2: install-backend
 	set -a && [ -f $(ROOT)/.env ] && . $(ROOT)/.env; set +a && \
 	export DATABASE_URL="$(LOCAL_DATABASE_URL)" CONFIG_DIR="$(ROOT)/configs" && \
 	$(PY) -m app.eval_stage2
+
+eval-rubric: install-backend
+	cd $(ROOT)/backend && \
+	set -a && [ -f $(ROOT)/.env ] && . $(ROOT)/.env; set +a && \
+	export DATABASE_URL="$(LOCAL_DATABASE_URL)" CONFIG_DIR="$(ROOT)/configs" && \
+	$(PY) -m app.eval_rubric
 
 clips: install-backend
 	$(PY) $(ROOT)/backend/scripts/make_clips.py

@@ -17,6 +17,7 @@ Postgres 18 runs in Docker. The API and operator UI run on the host.
 | [docs/eval/stage2-inject.md](docs/eval/stage2-inject.md) | How stills/fixtures inject into the Stage 1 graph |
 | [docs/eval/stage2-detector.md](docs/eval/stage2-detector.md) | YOLO vs VLM person counts on synthetic stills (not F1) |
 | [docs/eval/stage4-layout.md](docs/eval/stage4-layout.md) | RQ2 same occupancy, different graph version (not F1) |
+| [docs/eval/rq4-rubric.md](docs/eval/rq4-rubric.md) | RQ4 human 1–5 scores n/20 (citation auxiliary, not F1) |
 | [docs/presence-anomaly-implementation-plan.md](docs/presence-anomaly-implementation-plan.md) | Technical design and stage exit criteria |
 
 ## Run
@@ -42,7 +43,7 @@ make frontend   # terminal 2
 
 `make help` lists all targets. `make down` stops Postgres and keeps data.
 
-Open the operator console, run S01–S05 (mock), I01–I04 (stills), T01–T03 (clips), R01–R03 (residual), and L01–L02 (layout). On Live graph, close CORRIDOR_1→LOBBY then re-run L01 (C7) or clear LAB_A then re-run L02 (C4). Gold labels assume the seed layout. Inspect version playback, dismiss an alert, and open the trace.
+Open the operator console, run S01–S05 (mock), I01–I04 (stills), T01–T03 (clips), R01–R03 (residual), and L01–L02 (layout). On Live graph, close CORRIDOR_1→LOBBY then re-run L01 (C7) or clear LAB_A then re-run L02 (C4). Gold labels assume the seed layout. Inspect version playback, score the last-run note on the five 1–5 rubric axes (citation-check is auxiliary), dismiss an alert, and open the trace.
 
 ## Keys
 
@@ -64,4 +65,5 @@ See `.env.example`. Do not commit secrets. Keep keys in `.env` only.
 make test
 make eval-rq1
 make eval-stage2
+make eval-rubric
 ```
