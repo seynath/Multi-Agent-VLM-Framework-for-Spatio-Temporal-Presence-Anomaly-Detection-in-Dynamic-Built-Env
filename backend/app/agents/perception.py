@@ -129,8 +129,8 @@ def resolve_image_path(image_path: str) -> Path:
 
 
 def resolve_mode(scenario: dict[str, Any] | None = None, mode: str | None = None) -> str:
-    raw = (mode or (scenario or {}).get("perception_mode") or settings.perception_mode or "vlm_full").strip()
-    return raw if raw in ALLOWED_MODES else "vlm_full"
+    raw = (mode or (scenario or {}).get("perception_mode") or settings.perception_mode or "detector_vlm").strip()
+    return raw if raw in ALLOWED_MODES else "detector_vlm"
 
 
 def _with_mode(perception: dict[str, Any], mode: str, box_count: int | None = None) -> dict[str, Any]:

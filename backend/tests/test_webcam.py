@@ -22,6 +22,7 @@ def test_unknown_camera_rejected():
 def test_zone_from_cameras_yaml(monkeypatch, tmp_path):
     monkeypatch.setattr("app.webcam.WEBCAM_PATH", tmp_path / "webcam_last.jpg")
     monkeypatch.setattr(perception_agent.settings, "openrouter_api_key", "")
+    monkeypatch.setattr(perception_agent.settings, "perception_mode", "vlm_full")
     cameras = {row["id"]: row["zone"] for row in list_cameras()}
     assert cameras["cam_lab_a"] == "LAB_A"
     out = preview_webcam("cam_lab_a", tiny_jpeg_b64(), "21:20")
@@ -33,6 +34,7 @@ def test_zone_from_cameras_yaml(monkeypatch, tmp_path):
 def test_identity_keys_stripped(monkeypatch, tmp_path):
     monkeypatch.setattr("app.webcam.WEBCAM_PATH", tmp_path / "webcam_last.jpg")
     monkeypatch.setattr(perception_agent.settings, "openrouter_api_key", "test-key")
+    monkeypatch.setattr(perception_agent.settings, "perception_mode", "vlm_full")
 
     def fake(_path, camera_id, timestamp, repair=None):
         return (

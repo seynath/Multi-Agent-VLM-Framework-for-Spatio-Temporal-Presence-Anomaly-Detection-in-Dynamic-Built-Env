@@ -3,7 +3,7 @@
 Living snapshot. Update the date whenever the “Now” column changes.
 
 **As of:** 2026-09-20  
-**Current stage:** Stage 5A v1 + Baselines 1–3 + VAD perception stress + ethics pack + 50-still count pack  
+**Current stage:** Stage 5A v1 + correct path (YOLO → VLM JSON → policy; Jev leftovers only) + Baselines 1–3 + VAD perception stress + ethics pack + 50-still count pack  
 **How to run:** `make start` → UI http://localhost:5173 · API http://localhost:8000/health
 
 | Lane | Meaning |
@@ -29,6 +29,7 @@ Living snapshot. Update the date whenever the “Now” column changes.
 - Public VAD perception stress: unusual-but-permitted U01–U03 vs ordinary-but-prohibited S01/S09 — [eval/vad-perception-stress.md](eval/vad-perception-stress.md) (not F1; not AUC; corpora not downloaded)
 - Stage 6 ethics pack — [ethics.md](ethics.md) (consent + deletion; no capture; not IRB approval)
 - 50-still person-count pack — [eval/count50-detector.md](eval/count50-detector.md) (not F1; vlm_full 50/50 synthetic; detector 12/50; ≥80% photograph gate not claimed)
+- Correct path — [path.md](path.md) (YOLO → VLM JSON → policy C1–C7; Jev leftovers only; V01–V03 is the current sim)
 
 ## Now
 

@@ -1,0 +1,110 @@
+{
+  "Walk1": {
+    "frames_evaluated": 123,
+    "person_precision": 0.8947,
+    "person_recall": 0.2048,
+    "count_mae": 0.537,
+    "tp": 17,
+    "fn": 66,
+    "fp": 2
+  },
+  "Walk2": {
+    "frames_evaluated": 212,
+    "person_precision": 0.6471,
+    "person_recall": 0.0217,
+    "count_mae": 2.307,
+    "tp": 11,
+    "fn": 495,
+    "fp": 6
+  },
+  "Walk3": {
+    "frames_evaluated": 276,
+    "person_precision": 0.803,
+    "person_recall": 0.4077,
+    "count_mae": 0.297,
+    "tp": 53,
+    "fn": 77,
+    "fp": 13
+  },
+  "Meet_WalkTogether1": {
+    "frames_evaluated": 142,
+    "person_precision": 0.9,
+    "person_recall": 0.0928,
+    "count_mae": 0.613,
+    "tp": 9,
+    "fn": 88,
+    "fp": 1
+  },
+  "Meet_WalkSplit": {
+    "frames_evaluated": 125,
+    "person_precision": 0.4,
+    "person_recall": 0.048,
+    "count_mae": 0.912,
+    "tp": 6,
+    "fn": 119,
+    "fp": 9
+  },
+  "Browse1": {
+    "frames_evaluated": 209,
+    "person_precision": 0.7701,
+    "person_recall": 0.3661,
+    "count_mae": 0.584,
+    "tp": 67,
+    "fn": 116,
+    "fp": 20
+  },
+  "Browse2": {
+    "frames_evaluated": 176,
+    "person_precision": 0.7907,
+    "person_recall": 0.2297,
+    "count_mae": 0.642,
+    "tp": 34,
+    "fn": 114,
+    "fp": 9
+  },
+  "Meet_Crowd": {
+    "frames_evaluated": 99,
+    "person_precision": 0.4286,
+    "person_recall": 0.0308,
+    "count_mae": 1.848,
+    "tp": 6,
+    "fn": 189,
+    "fp": 8
+  },
+  "LeftBag": {
+    "frames_evaluated": 288,
+    "person_precision": 1.0,
+    "person_recall": 0.0986,
+    "count_mae": 1.365,
+    "tp": 43,
+    "fn": 393,
+    "fp": 0
+  },
+  "Fight_RunAway1": {
+    "frames_evaluated": 111,
+    "person_precision": 0.8333,
+    "person_recall": 0.1948,
+    "count_mae": 1.063,
+    "tp": 30,
+    "fn": 124,
+    "fp": 6
+  },
+  "Rest_InChair": {
+    "frames_evaluated": 202,
+    "person_precision": 0.3333,
+    "person_recall": 0.0827,
+    "count_mae": 0.564,
+    "tp": 11,
+    "fn": 122,
+    "fp": 22
+  },
+  "Rest_FallOnFloor": {
+    "frames_evaluated": 202,
+    "person_precision": 0.8242,
+    "person_recall": 0.3695,
+    "count_mae": 0.624,
+    "tp": 75,
+    "fn": 128,
+    "fp": 16
+  }
+}

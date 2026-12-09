@@ -1,3 +1,4 @@
+"""Jev: next_action on filtered flags only. Not a C1–C7 caption classifier. Never sees images."""
 from __future__ import annotations
 
 import time
@@ -8,6 +9,21 @@ from app.logging import log
 
 
 HIGH_STAKES = {"C1_role_zone", "C3_access_policy"}
+
+# Jev must not receive pixels or free-text scene captions.
+FORBIDDEN_JEV_KEYS = (
+    "scene_text",
+    "scene_summary",
+    "caption",
+    "image",
+    "image_path",
+    "pixels",
+    "people",
+)
+
+
+def sanitize_filtered(filtered: dict[str, Any]) -> dict[str, Any]:
+    return {k: v for k, v in filtered.items() if k not in FORBIDDEN_JEV_KEYS}
 
 
 def _client():
@@ -32,6 +48,7 @@ def should_call_jev(policy_result: str, exceptions: list, residual: list, occupa
 
 def adjudicate(filtered: dict[str, Any]) -> dict[str, Any]:
     started = time.perf_counter()
+    filtered = sanitize_filtered(filtered)
     client = _client()
     if client is None:
         action = "needs_review"

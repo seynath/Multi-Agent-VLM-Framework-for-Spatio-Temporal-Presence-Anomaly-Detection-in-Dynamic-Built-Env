@@ -4,7 +4,7 @@
 **Type:** Research prototype (not a production access-control product)  
 **Status:** Stage 0–5A v1 (Jev kept; live graph; human rubric; multi-camera sequences; Baselines 1–3; VAD perception stress; ethics pack; 50-still count pack; local webcam still preview)  
 **Owner:** research implementation  
-**Related:** [implementation plan](presence-anomaly-implementation-plan.md), [IEEE draft](ieee-paper-first-sections.md), [ethics pack](ethics.md)
+**Related:** [implementation plan](presence-anomaly-implementation-plan.md), [IEEE draft](ieee-paper-first-sections.md), [ethics pack](ethics.md), [correct path](path.md)
 
 This document states *what the system is for* and *what “done” means*. Delivery tracking lives in [changelog](changelog.md), [status](status.md), and [roadmap](roadmap.md).
 
@@ -30,6 +30,7 @@ There is no SSO, no production badge system, and no live camera requirement in S
 - Versioned spatial graph (zones, clearance, temporary edges)
 - Deterministic policy in code (`after_hours`, roles, blocked transitions)
 - Hard policy hits never call Jev
+- Occupancy is structured JSON (YOLO then VLM on crops by default); policy names C1–C7; Jev is not a caption classifier
 - Jev (`jev-latest`) only on `unknown`, exception notes, or C5 vision–residual disagreement
 - OpenRouter LLM operator notes; Jev citation check after the note
 - Fail-safe: missing key, timeout, or low confidence → `needs_review`

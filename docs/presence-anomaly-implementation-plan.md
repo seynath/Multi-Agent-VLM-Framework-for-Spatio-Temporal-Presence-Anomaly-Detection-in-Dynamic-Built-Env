@@ -990,7 +990,7 @@ Start Isaac Sim only if all are true:
 - You need multi-camera photoreal data that cheaper methods cannot provide
 - A student / collaborator can own the USD scene so the agent work does not stall
 
-If any item is false, stay on scripted + image + short-clip evaluation.
+If any item is false, stay on scripted + image + short-clip evaluation. The current simulation is **V01–V03** ([path.md](path.md)). If this gate later passes, Isaac is a **camera ingest adapter only**: frames into `perceive_image`, then the same policy + Jev split. Do not rewrite policy or Jev. Do not send captions to Jev to pick C1–C7.
 
 ---
 

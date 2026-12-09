@@ -25,7 +25,12 @@ def test_camera_table_overrides_zone_guess():
 
 def test_fail_safe_empty_people_missing_key(monkeypatch):
     monkeypatch.setattr(perception_agent.settings, "openrouter_api_key", "")
-    out = perception_agent.perceive_image("data/stills/lab_a_occupied.png", camera_id="cam_lab_a", timestamp="21:20")
+    out = perception_agent.perceive_image(
+        "data/stills/lab_a_occupied.png",
+        camera_id="cam_lab_a",
+        timestamp="21:20",
+        mode="vlm_full",
+    )
     assert out["people"] == []
     assert "missing_openrouter_api_key" in out["limitations"]
 
@@ -39,7 +44,12 @@ def test_fail_safe_missing_still():
 def test_invalid_json_repairs_then_fails(monkeypatch):
     monkeypatch.setattr(perception_agent.settings, "openrouter_api_key", "test-key")
     monkeypatch.setattr(perception_agent, "_call_vlm", lambda *args, **kwargs: "not json")
-    out = perception_agent.perceive_image("data/stills/lab_a_empty.png", camera_id="cam_lab_a", timestamp="21:10")
+    out = perception_agent.perceive_image(
+        "data/stills/lab_a_empty.png",
+        camera_id="cam_lab_a",
+        timestamp="21:10",
+        mode="vlm_full",
+    )
     assert out["people"] == []
     assert any("unparsed" in item for item in out["limitations"])
 
@@ -51,7 +61,12 @@ def test_valid_vlm_json(monkeypatch):
         return '{"camera_id":"cam_office","timestamp":"11:00","people":[{"local_id":"p1","attributes":{"clothing":"jacket"},"activity":"standing","zone_guess":"LAB_A"}],"scene_summary":"One adult.","confidence":0.9,"limitations":[]}'
 
     monkeypatch.setattr(perception_agent, "_call_vlm", fake)
-    out = perception_agent.perceive_image("data/stills/office_occupied.png", camera_id="cam_office", timestamp="11:00")
+    out = perception_agent.perceive_image(
+        "data/stills/office_occupied.png",
+        camera_id="cam_office",
+        timestamp="11:00",
+        mode="vlm_full",
+    )
     assert len(out["people"]) == 1
     assert out["people"][0]["zone_guess"] == "OFFICE"
 

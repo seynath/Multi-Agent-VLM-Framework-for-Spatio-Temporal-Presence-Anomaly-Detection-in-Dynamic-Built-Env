@@ -11,6 +11,23 @@ The research claims and staged design stay in the [implementation plan](presence
 - Stage 2 ≥80% detector/photograph count gate still **not** claimed (local pack scored; YOLO 12/50). Webcam photos can replace the pack.
 - IRB / institutional approval before any Stage 6 recording. Isaac Sim only if Appendix B.
 
+## [0.18.0] — 2026-09-20
+
+Correct path: YOLO → VLM JSON occupancy → policy C1–C7. Jev is not a caption classifier.
+
+### Added
+
+- [path.md](path.md): operator path, V01–V03 as current sim, Isaac/Omniverse later (Appendix B, ingest only)
+
+### Changed
+
+- Default `PERCEPTION_MODE=detector_vlm` (YOLO then VLM on crops)
+- Jev `sanitize_filtered` drops scene captions, images, and people blobs
+
+### Notes
+
+- Do not retune RQ1. Do not claim F1. Do not start Isaac in this slice.
+
 ## [0.17.0] — 2026-09-20
 
 50-image person-count pack. Local occupancy stills. No public corpora.

@@ -19,7 +19,7 @@ class PerceptionOutput(BaseModel):
     scene_summary: str
     confidence: float = 1.0
     limitations: list[str] = Field(default_factory=list)
-    perception_mode: str = "vlm_full"
+    perception_mode: str = "detector_vlm"
     box_count: int | None = None
     track_ids: list[str] = Field(default_factory=list)
     frame_count: int | None = None

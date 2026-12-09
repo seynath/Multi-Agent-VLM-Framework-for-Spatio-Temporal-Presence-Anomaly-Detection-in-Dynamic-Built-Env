@@ -48,6 +48,8 @@ def render_markdown(rows: list[dict]) -> str:
     lines = [
         "# Stage 5A multi-camera sequences",
         "",
+        "**Current simulation.** Known zone map, no Isaac/Omniverse. Same stack as [path.md](../path.md): YOLO/VLM JSON occupancy, then policy names C1–C7; Jev only on unknown/C5. Isaac is Stage 5B after Appendix B (ingest only).",
+        "",
         "Same agent stack, last-frame occupancy per camera, zones from `cameras.yaml`. This table is **not** an F1 result. Public VAD datasets are not used as a metric source. C5 is verification, not a hidden person.",
         "",
         "Gold labels assume the **seed** graph. A live `close_edge` (pytest `apply_patch`, not an announced `graph_patch`) turns V03 into C7.",

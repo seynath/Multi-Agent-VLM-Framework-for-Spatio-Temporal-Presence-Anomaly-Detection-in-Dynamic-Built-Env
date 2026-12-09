@@ -24,6 +24,7 @@ Postgres 18 runs in Docker. The API and operator UI run on the host.
 | [docs/eval/baseline3-single-agent.md](docs/eval/baseline3-single-agent.md) | Baseline 3 one LLM with graph/residual/policy (not F1) |
 | [docs/eval/vad-perception-stress.md](docs/eval/vad-perception-stress.md) | Public VAD construct gap on U01–U03 + S01/S09 (not F1, corpora not downloaded) |
 | [docs/ethics.md](docs/ethics.md) | Stage 6 ethics pack: consent, deletion, dual-use (no capture, not IRB approval) |
+| [docs/path.md](docs/path.md) | Correct stack: YOLO → VLM JSON → policy C1–C7; Jev leftovers only; V01–V03 sim now; Isaac later |
 | [docs/eval/count50-detector.md](docs/eval/count50-detector.md) | 50-still person counts vs YOLO/VLM (not F1; ≥80% only if earned) |
 | [docs/presence-anomaly-implementation-plan.md](docs/presence-anomaly-implementation-plan.md) | Technical design and stage exit criteria |
 
@@ -50,7 +51,7 @@ make frontend   # terminal 2
 
 `make help` lists all targets. `make down` stops Postgres and keeps data.
 
-Open the operator console, run S01–S05 (mock), I01–I04 (stills), T01–T03 (clips), R01–R03 (residual), L01–L02 (layout), and V01–V03 (multi-camera sequences). On Live graph, close CORRIDOR_1→LOBBY then re-run L01 or V03 (C7) or clear LAB_A then re-run L02 (C4). Gold labels assume the seed layout. Inspect version playback, score the last-run note on the five 1–5 rubric axes (citation-check is auxiliary), dismiss an alert, and open the trace.
+Open the operator console, run S01–S05 (mock), I01–I04 (stills), T01–T03 (clips), R01–R03 (residual), L01–L02 (layout), and V01–V03 (multi-camera sim). See [docs/path.md](docs/path.md). On Live graph, close CORRIDOR_1→LOBBY then re-run L01 or V03 (C7) or clear LAB_A then re-run L02 (C4). Gold labels assume the seed layout. Inspect version playback, score the last-run note on the five 1–5 rubric axes (citation-check is auxiliary), dismiss an alert, and open the trace.
 
 ## Keys
 
@@ -61,7 +62,7 @@ See `.env.example`. Do not commit secrets. Keep keys in `.env` only.
 | `DATABASE_URL` | set by Makefile to localhost | Postgres 18 |
 | `OPENROUTER_API_KEY` | no | LLM operator notes and optional live still perception |
 | `OPENROUTER_VISION_MODEL` | no | Vision model for stills |
-| `PERCEPTION_MODE` | no | Live stills without a fixture: `vlm_full` (default), `detector`, `detector_vlm` |
+| `PERCEPTION_MODE` | no | Live stills without a fixture: `detector_vlm` (default; YOLO then VLM crops), `detector`, `vlm_full` |
 | `YOLO_WEIGHTS` | no | Ultralytics weights (default `yolov8n.pt`) |
 | `TYPESAFE_API_KEY` | no | Jev on unknown / C5 only |
 | `LANGCHAIN_TRACING_V2` / `LANGCHAIN_API_KEY` | no | LangSmith traces |

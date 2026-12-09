@@ -239,7 +239,7 @@ export default function App() {
           <div>
             <h1 className="text-base font-semibold capitalize">{view.replace("_", " ")}</h1>
             <p className="text-xs text-muted-foreground">
-              Rules first. Live graph edits change the next run. Jev only on unknown / C5.
+              Rules first. YOLO then VLM JSON occupancy. Policy names C1–C7. Jev only on unknown / C5.
             </p>
           </div>
           {run?.decision && (
@@ -332,7 +332,9 @@ function ScenariosView({
       <Card>
         <CardHeader>
           <CardTitle>Scenario pack</CardTitle>
-          <CardDescription>Appendix A, stills, clips, residual, layout L01–L02, and multi-camera sequences V01–V03. Gold labels assume the seed graph; live edits can change the next run (RQ2).</CardDescription>
+          <CardDescription>
+            Appendix A, stills, clips, residual, layout L01–L02, and multi-camera sequences V01–V03 (current sim; no Isaac). Policy names C1–C7; Jev is not a caption classifier. Gold labels assume the seed graph; live edits can change the next run (RQ2).
+          </CardDescription>
         </CardHeader>
         <CardContent>
           <Table>
@@ -949,8 +951,8 @@ function WebcamView() {
         <CardHeader>
           <CardTitle>Local capture</CardTitle>
           <CardDescription>
-            Preview-only still. Overwrites webcam_last.jpg and runs perception. Does not start a Suite A run.
-            Delete still honors the deletion policy. No capture has started.
+            Preview-only still. YOLO then VLM JSON occupancy, then the same policy tick. Overwrites webcam_last.jpg. Does not start a Suite A run.
+            Delete still honors the deletion policy. No capture has started. Not caption-to-Jev.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">

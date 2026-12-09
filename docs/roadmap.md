@@ -60,10 +60,10 @@ See [eval/stage2-inject.md](eval/stage2-inject.md) and [eval/stage2-detector.md]
 
 ## Stage 5–6
 
-- [x] Cheap multi-camera sequences with known zone map (V01–V03) — [eval/stage5-sequences.md](eval/stage5-sequences.md)
+- [x] Cheap multi-camera sequences with known zone map (V01–V03) — [eval/stage5-sequences.md](eval/stage5-sequences.md) — **current sim**; see [path.md](path.md)
 - [x] Public VAD as perception stress test only (not a primary metric) — [eval/vad-perception-stress.md](eval/vad-perception-stress.md)
 - [x] Stage 6 ethics pack (consent + deletion; no capture) — [ethics.md](ethics.md)
-- [ ] Isaac Sim — Appendix B gate only
+- [ ] Isaac Sim / Omniverse — Appendix B gate only (ingest adapter; same policy+Jev split; not a caption classifier)
 - [ ] Stage 6 recordings (IRB-gated)
 
 Only after 1–4. Isaac Sim requires the Appendix B gate (stable Stage 1–2, GPU time, someone to own the USD scene).

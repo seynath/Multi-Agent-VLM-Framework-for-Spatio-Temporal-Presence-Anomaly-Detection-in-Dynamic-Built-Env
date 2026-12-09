@@ -6,7 +6,7 @@ Not an accuracy table. Records how occupancy reaches the Stage 1 graph.
 |---|---|---|
 | Mock | Suite A `S01–S20` | `scene_text` people heuristic |
 | Fixture | `I01–I04` in tests and default runs | `perception_fixture` in the scenario JSON |
-| Live VLM | scenario has `image_path` and **no** fixture; OpenRouter key present | Perception agent JSON (`PERCEPTION_MODE=vlm_full`, `detector`, or `detector_vlm`) |
+| Live VLM | scenario has `image_path` and **no** fixture; OpenRouter key present | Perception agent JSON (`PERCEPTION_MODE=detector_vlm` default, or `detector` / `vlm_full`) |
 
 Camera-to-zone is [`configs/cameras.yaml`](../../configs/cameras.yaml). VLM `zone_guess` is overwritten from that table.
 

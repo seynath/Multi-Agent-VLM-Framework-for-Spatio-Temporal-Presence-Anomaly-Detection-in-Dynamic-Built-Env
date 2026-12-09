@@ -19,7 +19,7 @@ class Settings(BaseSettings):
     langchain_tracing_v2: str = "false"
     langchain_api_key: str = ""
     langchain_project: str = "presence-anomaly"
-    perception_mode: str = "vlm_full"
+    perception_mode: str = "detector_vlm"
     yolo_weights: str = "yolov8n.pt"
 
 
